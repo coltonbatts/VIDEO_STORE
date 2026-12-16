@@ -66,3 +66,9 @@ Open [Library → Vibe search](http://127.0.0.1:4317/#vibes) while Video Lab is 
 - A separate CPU worker samples 3–7 frames per completed real video. It compares visual features to your query and combines them with text similarity from prompts, experiment names, reactions and optional clip cues. It does not analyze audio or describe continuous movement. Demo footage is excluded. Blind results use letters without showing prices or generation models.
 - To add a cue in the linked Markdown note, use a line like `- [[#Clip A|Clip A]] — Reminds me of a rainy school morning`. For a standalone clip use `- [[#Clip|Clip]] — …`. Only matching lines in Video Lab's own linked notes are used. Arbitrary vault text and journal entries are outside the index. Personal reactions can also be saved directly in the app.
 - Keep data/vibes.sqlite private. It caches vectors and fingerprints. Queries are not persisted. The cache can be regenerated from the local library by stopping the app, moving that cache file aside and restarting. No re-generation or paid calls are needed. New clips and reaction edits are indexed in the background.
+
+## Saved prompts
+
+Every real generation stores its submitted prompt in local SQLite history, including any applied style text. After download Video Lab also writes a matching `<clip-id>.prompt.txt` beside each `<clip-id>.mp4` in `data/media/`. Missing copies are filled in at startup. Existing text files are left alone. Back up the entire `data/` directory to keep your library, settings and original inputs together.
+
+In **Library**, expand **Prompt** to read it or click **Copy prompt** to copy the complete text even while collapsed. This copies only the text. For an image-based run, use **Reuse** or **Use setup** to bring along the original frame and settings. Copying never starts a generation.

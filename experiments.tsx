@@ -1,3 +1,4 @@
+import { ClipPrompt } from "./ClipPrompt";
 import { Reaction, matches } from "./Reaction";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -194,11 +195,13 @@ function Results({
           {blind ? "Reveal models" : "Hide models"}
         </button>
       </div>
-      <details>
-        <summary>Shared prompt</summary>
-        <p>{first.prompt}</p>
-        {first.image && <img src={first.image} />}
-      </details>
+      <ClipPrompt prompt={first.prompt} heading="Shared prompt" />
+      {first.image && (
+        <details>
+          <summary>Starting image</summary>
+          <img src={first.image} alt="Shared starting frame" />
+        </details>
+      )}
       <div className="line">
         <p>
           {first.demo ? "Demo · Sample footage. " : ""}

@@ -1,3 +1,4 @@
+import { ClipPrompt } from "./ClipPrompt";
 import { Vibes } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
@@ -259,7 +260,7 @@ function Compare({ clips, initial }: { clips: Clip[]; initial: Clip }) {
                   ? "Charge pending"
                   : money(c.cost)}
             </h3>
-            <p>{c.prompt}</p>
+            <ClipPrompt key={c.id + "-prompt"} prompt={c.prompt} />
             <small>
               {c.duration}s · {c.resolution} · {c.aspect_ratio}
             </small>
@@ -277,7 +278,7 @@ function App() {
     reset((n) => n + 1);
   }
   const [vibeMode, vibe] = useState(true);
-  const [query, searchClips] = useState("");
+
   const [target, jump] = useState("");
   useEffect(() => {
     const route = () => {
@@ -901,7 +902,11 @@ function App() {
                 }
               />
               <div className="details">
-                <h3>{title(c)}</h3>
+                {c.at ? (
+                  <ClipPrompt key={c.id} prompt={c.prompt} />
+                ) : (
+                  <h3>{title(c)}</h3>
+                )}
                 <small>
                   {short(c.model)} · {c.duration}s · {c.resolution} ·{" "}
                   {c.aspect_ratio}
@@ -1057,43 +1062,35 @@ function App() {
                 </button>
               ))}
             </div>
-            {vibeMode ? (
-              <Vibes
-                clips={history}
-                favorites={favorites}
-                api={api}
-                load={load}
-                open={(c) => {
-                  if (c.experiment) {
-                    jump(c.experiment);
-                    go(4);
-                  } else {
-                    select(c.id);
-                    go(0);
-                  }
-                  window.scrollTo(0, 0);
-                }}
-              />
-            ) : (
-              <>
-                {favorites && !clips.some(favorite) && (
-                  <p>Favorite a clip in Preview to save it here.</p>
-                )}
-                <input
-                  className="memorySearch"
-                  type="search"
-                  placeholder="Search reactions or prompts"
-                  aria-label="Search clips"
-                  value={query}
-                  onChange={(e) => searchClips(e.target.value)}
-                />
-                {grid(
-                  clips.filter(
-                    (x) => (!favorites || favorite(x)) && matches(x, query),
-                  ),
-                )}
-              </>
-            )}
+            <Vibes
+              key={String(vibeMode)}
+              keywords={!vibeMode}
+              extra={(q) => {
+                const demos = clips.filter(
+                  (x) => x.demo && matches(x, q) && (!favorites || favorite(x)),
+                );
+                return demos.length ? (
+                  <>
+                    <h2 className="recent">Demo clips</h2>
+                    {grid(demos)}
+                  </>
+                ) : null;
+              }}
+              clips={history}
+              favorites={favorites}
+              api={api}
+              load={load}
+              open={(c) => {
+                if (c.experiment) {
+                  jump(c.experiment);
+                  go(4);
+                } else {
+                  select(c.id);
+                  go(0);
+                }
+                window.scrollTo(0, 0);
+              }}
+            />
           </section>
         )}
       </main>

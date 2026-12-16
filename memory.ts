@@ -199,6 +199,15 @@ export function createMemory(dir: string, vault?: string) {
   }
   async function sync(c: Clip) {
     const snapshot: ReturnType<typeof info> = {};
+    // A portable copy of the exact submitted text, independent of thumbnail or vault availability.
+    const sidecar = join(media, c.id + ".prompt.txt");
+    let promptError = false;
+    try {
+      if (!existsSync(sidecar))
+        writeFileSync(sidecar, c.prompt, { flag: "wx", mode: 0o600 });
+    } catch {
+      promptError = true;
+    }
     try {
       const thumb = join(media, c.id + ".jpg");
       if (!existsSync(thumb)) {
@@ -228,7 +237,9 @@ export function createMemory(dir: string, vault?: string) {
       }
       snapshot.thumbnail = "/media/" + c.id + ".jpg";
       snapshot.noteUrl = publish(c, thumb);
-      synced.set(c.id, c.reactions?.length ?? 0);
+      if (promptError)
+        snapshot.syncError = "Prompt saved in history. File copy pending.";
+      else synced.set(c.id, c.reactions?.length ?? 0);
     } catch {
       snapshot.syncError = snapshot.thumbnail
         ? "Saved locally. CommandCenter sync pending."

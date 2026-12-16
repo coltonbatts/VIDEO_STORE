@@ -27,7 +27,7 @@ test("local previews and append-only notes preserve blind labels and personal ed
     id: "abc",
     experiment: "abcdef",
     experimentName: "Test",
-    prompt: "Test prompt",
+    prompt: "Test prompt — café.\n\nOriginal preset text.",
     model: "private model",
     video: "/media/abc.mp4",
     status: "completed",
@@ -43,6 +43,9 @@ test("local previews and append-only notes preserve blind labels and personal ed
   await mem.ensure({ ...a, demo: true });
   assert.deepEqual(mem.info("abc"), {});
   await mem.ensure(a);
+  const sidecar = dir + "/media/abc.prompt.txt";
+  assert.equal(readFileSync(sidecar, "utf8"), a.prompt);
+  appendFileSync(sidecar, "\nUser addition");
   const path = vault + "/Knowledge/Creative Library";
   const file = path + "/Experiments/Test.md";
   appendFileSync(file, "\nMy own notes\n");
@@ -58,6 +61,8 @@ test("local previews and append-only notes preserve blind labels and personal ed
   const restart = createMemory(dir, vault);
   await restart.ensure(a);
   await restart.ensure(b);
+  assert.equal(readFileSync(sidecar, "utf8"), a.prompt + "\nUser addition");
+  assert.equal(readFileSync(dir + "/media/def.prompt.txt", "utf8"), b.prompt);
   const text = readFileSync(file, "utf8");
   assert.equal(text.split("Dusty summer light").length, 2);
   assert.ok(

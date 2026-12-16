@@ -814,3 +814,47 @@ em {
   height: 100%;
   object-fit: cover;
 }
+.clipPrompt {
+  margin-top: 12px;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  padding: 11px 13px;
+  background: var(--panel);
+}
+.clipPrompt .line {
+  flex-wrap: wrap;
+}
+.clipPrompt button {
+  font-size: 12px;
+  gap: 5px;
+}
+.clipPrompt .copyPrompt {
+  color: var(--lime);
+}
+.clipPrompt svg {
+  width: 14px;
+  height: 14px;
+}
+.clipPrompt [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.clipPrompt p,
+.clipPrompt textarea {
+  font-size: 13px;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  color: #c8c9ce;
+}
+.clipPrompt .clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.clipPrompt small {
+  display: block;
+  margin-top: 10px;
+}

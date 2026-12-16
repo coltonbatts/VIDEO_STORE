@@ -1,3 +1,4 @@
+import { ClipPrompt } from "./ClipPrompt";
 import React, { useState, useEffect } from "react";
 import {
   ArrowUpRight,
@@ -9,6 +10,7 @@ import {
   Layers,
   HardDrive,
 } from "lucide-react";
+import { matches } from "./Reaction";
 import type { Clip } from "./shared";
 import type { Hit } from "./vibes";
 import "./vibes.css";
@@ -21,6 +23,8 @@ type Status = {
 type Props = {
   clips: Clip[];
   favorites: boolean;
+  keywords?: boolean;
+  extra: (q: string) => React.ReactNode;
   api: (path: string, body?: object) => Promise<any>;
   load: () => Promise<void>;
   open: (c: Clip) => void;
@@ -28,14 +32,26 @@ type Props = {
 const label = (c: Clip) =>
   c.experiment
     ? c.experimentName + " · Clip " + String.fromCharCode(65 + c.slot!)
-    : c.prompt;
+    : "Video · " +
+      new Date(c.at).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
 const examples = [
   "A childhood home movie",
   "Awkward local news report",
   "Green fluorescent lights",
   "A strangely ordinary shopping trip",
 ];
-export function Vibes({ clips, favorites, api, load, open }: Props) {
+export function Vibes({
+  clips,
+  favorites,
+  api,
+  load,
+  open,
+  extra,
+  keywords = false,
+}: Props) {
   const [status, setStatus] = useState<Status>(),
     [query, text] = useState(""),
     [similar, reference] = useState(""),
@@ -72,7 +88,7 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
     let active = true;
     results(undefined);
     wait(false);
-    if ((!q && !similar) || !status?.ready) return;
+    if (keywords || (!q && !similar) || !status?.ready) return;
     wait(true);
     warn("");
     const t = window.setTimeout(
@@ -92,13 +108,16 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
       active = false;
       clearTimeout(t);
     };
-  }, [q, similar, status?.ready]);
-  const ranked = hits
-    ? hits.flatMap((h) => (byId.has(h.id) ? [byId.get(h.id)!] : []))
-    : q || similar
-      ? []
-      : real;
+  }, [q, similar, status?.ready, keywords]);
+  const ranked = keywords
+    ? real.filter((c) => matches(c, q))
+    : hits
+      ? hits.flatMap((h) => (byId.has(h.id) ? [byId.get(h.id)!] : []))
+      : q || similar
+        ? []
+        : real;
   const shown = ranked.filter((c) => !favorites || c.favorite);
+  const demos = keywords ? extra(q) : null;
   function change(s: string) {
     warn("");
     if (s.trim() !== q || similar) results(undefined);
@@ -118,11 +137,15 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
       <div className="vibeInput">
         <Search />
         <input
-          aria-label="Search by vibe"
-          maxLength={500}
+          aria-label={keywords ? "Search clips" : "Search by vibe"}
+          maxLength={keywords ? 4000 : 500}
           value={query}
           onChange={(e) => change(e.target.value)}
-          placeholder="Describe a feeling, a memory, or something you saw…"
+          placeholder={
+            keywords
+              ? "Search exact words in prompts, reactions or titles…"
+              : "Describe a feeling, a memory, or something you saw…"
+          }
           onKeyDown={(e) => {
             if (e.key === "Escape") change("");
           }}
@@ -133,24 +156,26 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
           </button>
         )}
       </div>
-      <div className="suggestions">
-        {source ? (
-          <button onClick={() => change("")}>
-            <Layers />
-            More like {label(source)} <X />
-          </button>
-        ) : (
-          examples.map((s) => (
-            <button
-              className={s === query ? "on" : ""}
-              key={s}
-              onClick={() => change(s)}
-            >
-              {s}
+      {!keywords && (
+        <div className="suggestions">
+          {source ? (
+            <button onClick={() => change("")}>
+              <Layers />
+              More like {label(source)} <X />
             </button>
-          ))
-        )}
-      </div>
+          ) : (
+            examples.map((s) => (
+              <button
+                className={s === query ? "on" : ""}
+                key={s}
+                onClick={() => change(s)}
+              >
+                {s}
+              </button>
+            ))
+          )}
+        </div>
+      )}
       <div className="line vibeStatus">
         <span role="status">
           {busy
@@ -168,7 +193,7 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
             : "Checking local index…"}
         </span>
       </div>
-      {status && !status.available && (
+      {!keywords && status && !status.available && (
         <p>
           Run <code>npm run setup:vibes</code> and restart Video Lab to enable
           local search. Keyword search remains available.
@@ -181,15 +206,21 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {!shown.length && !busy && !error && status?.available && (
-        <p>
-          {favorites
-            ? "No favorites here yet. Turn off Favorites to see all matches."
-            : real.length
-              ? "Waiting for more indexed footage."
-              : "Your saved generations will appear here, including blind experiments."}
-        </p>
-      )}
+      {!shown.length &&
+        !demos &&
+        !busy &&
+        !error &&
+        (keywords || status?.available) && (
+          <p>
+            {favorites
+              ? "No favorites here yet. Turn off Favorites to see all matches."
+              : keywords && q
+                ? "No clips match these words."
+                : real.length
+                  ? "Waiting for more indexed footage."
+                  : "Your saved generations will appear here, including blind experiments."}
+          </p>
+        )}
       <div className="vibeResults">
         {shown.map((c, index) => {
           const blind = c.experiment && !c.revealed;
@@ -225,22 +256,25 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
                 )}{" "}
                 · {new Date(c.at).toLocaleDateString()}
               </small>
+              <ClipPrompt prompt={c.prompt} />
               {c.reactions?.length ? (
                 <blockquote>
                   {c.reactions[c.reactions.length - 1].text}
                 </blockquote>
               ) : null}
               <div className="tools">
-                <button
-                  onClick={() => {
-                    text("");
-                    reference(c.id);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  <ScanSearch />
-                  More like this
-                </button>
+                {!keywords && (
+                  <button
+                    onClick={() => {
+                      text("");
+                      reference(c.id);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <ScanSearch />
+                    More like this
+                  </button>
+                )}
                 {c.noteUrl && (
                   <a href={c.noteUrl}>
                     Note
@@ -256,6 +290,7 @@ export function Vibes({ clips, favorites, api, load, open }: Props) {
           );
         })}
       </div>
+      {demos}
     </section>
   );
 }
