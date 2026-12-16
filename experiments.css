@@ -1,0 +1,273 @@
+.styles label,
+.exp label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.styles select,
+.exp label select {
+  width: 60%;
+  height: 38px;
+  font-size: 13px;
+}
+.styles textarea,
+.exp input:not([type="checkbox"], [type="file"]) {
+  margin: 10px 0 6px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+  min-height: 0;
+}
+.styles textarea {
+  min-height: 120px;
+}
+.styles textarea:focus {
+  border-color: var(--lime);
+}
+.exp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.exp h1,
+.exp strong,
+.exp span {
+  overflow-wrap: anywhere;
+}
+.exp .line {
+  flex-wrap: wrap;
+}
+.exp > .link {
+  justify-self: start;
+}
+.blind,
+.past {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.blind,
+.chosen strong,
+.exp [aria-pressed="true"] {
+  color: var(--lime);
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(350px, 39%) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+  margin-bottom: 14px;
+}
+.bench aside {
+  gap: 16px;
+}
+.bench aside .prompt,
+.bench input:not([type="checkbox"], [type="file"]) {
+  margin: 0;
+}
+.bench .prompt textarea {
+  min-height: 170px;
+}
+.exp img {
+  max-height: 100px;
+  max-width: 70%;
+  border-radius: 6px;
+}
+.choices {
+  min-width: 0;
+}
+.choices p,
+.exp details {
+  font-size: 13px;
+  color: var(--muted);
+}
+.exp summary {
+  cursor: pointer;
+}
+.rows {
+  max-height: 395px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 96px 74px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.choice.chosen {
+  background: #bafa750c;
+}
+.choice label {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  justify-content: start;
+  gap: 12px;
+  line-height: 1.4;
+}
+.choice input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--lime);
+  cursor: pointer;
+  margin: 0;
+}
+.choice small,
+.past small,
+.reviewRow small {
+  display: block;
+  margin-top: 3px;
+}
+.choice select {
+  height: 35px;
+  font-size: 13px;
+  padding: 0 6px;
+}
+.choice strong {
+  font-weight: 510;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.summary {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.summary h1 {
+  margin-top: 4px;
+}
+.reviewRow {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.exp dialog h3 {
+  margin: 14px 0;
+}
+.exp [role="alert"] {
+  color: #ffab9e;
+}
+.past {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  justify-content: start;
+  text-align: left;
+}
+.past svg:last-child {
+  margin-left: auto;
+}
+.takes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.takes article {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.takes video,
+.placeholder {
+  background: #050506;
+  aspect-ratio: 16/9;
+  height: auto;
+  border-radius: 10px;
+}
+.placeholder {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--muted);
+}
+@media (min-width: 941px) and (max-width: 1240px) {
+  .bar {
+    gap: 22px;
+  }
+  nav {
+    gap: 15px;
+  }
+  .account {
+    gap: 12px;
+  }
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .bench,
+  .takes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rows {
+    max-height: 365px;
+  }
+}
+@media (max-width: 600px) {
+  nav {
+    gap: 5px;
+  }
+  nav button {
+    font-size: clamp(10px, 3vw, 13px);
+  }
+  nav svg {
+    display: none;
+  }
+  .choice {
+    grid-template-columns: minmax(0, 1fr) 55px 72px 55px;
+    gap: 5px;
+    padding: 10px 3px;
+  }
+  .choice select,
+  .choice label,
+  .choice strong {
+    font-size: 11px;
+  }
+  .choice label {
+    gap: 5px;
+  }
+  .choice select {
+    padding: 0;
+  }
+  .choice small {
+    font-size: 10px;
+  }
+  .choice input {
+    width: 14px;
+    height: 14px;
+  }
+  .bench .styles select {
+    width: 57%;
+  }
+  .exp .primary {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .exp .line h1 {
+    font-size: 19px;
+  }
+}
+fieldset.bench {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+  color: inherit;
+}
+.styles textarea {
+  width: 100%;
+}
+.historyEntry {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  border-top: 1px solid var(--line);
+}
+.historyEntry .past {
+  border-top: none;
+}

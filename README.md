@@ -1,0 +1,49 @@
+# Video Lab
+
+A private local workspace for short OpenRouter video experiments. Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2.
+
+## Start on your Mac
+
+Run these commands from the project directory.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [Video Lab](http://127.0.0.1:4317). The start command builds the interface and starts the local server. Stop with Control-C. Restart after editing code or configuration.
+
+Without a key the app uses the public video catalog and four bundled five-second landscape animations. Demo runs save your test settings against sample footage. They neither synthesize a new video nor send your prompts or images to a provider. If the catalog is unavailable, demo mode uses the bundled December 16, 2026 snapshot.
+
+## Enable paid clips
+
+1. Create a separate [OpenRouter key](https://openrouter.ai/settings/keys) for Video Lab. Choose a **$20 monthly** cap or a **$50 lifetime** cap. Video Lab keeps its $20 monthly budget with either option. Keep Hermes on its existing key. The two keys can still draw from the same account credits.
+2. Copy `.env.example` to `.env` in this folder and put the new key after `VIDEO_LAB_KEY=`. Keep the file private. Never paste your key into a prompt. Restart the app. An exported VIDEO_LAB_KEY takes precedence over the file.
+3. Choose **Text to video** or **Image to video**. For images, upload a JPEG, PNG or WebP up to 8 MB. Try Wan 3.0 at 480p and two seconds. Check the current estimate and remaining budget before confirming.
+4. Use **Reuse** to copy a clip's inputs, change the model and review a second run. Changing models resets output settings to short, low-resolution defaults. Choose two saved clips under **Compare** and click **Play together**. Playback stops at the end of the shorter video.
+
+## Spending and storage
+
+- A paid run requires a verified capped key ($20 monthly or $50 lifetime at most), live supported pricing, and sufficient remaining budget. Estimates above $0.25 show a reminder without blocking the run. Confirmation expires after two minutes. Unknown pricing and unsupported inputs are unavailable. The estimate is not a guaranteed maximum charge. Provider rules, available credit and in-flight holds can cause rejection.
+- The local ledger uses UTC calendar months. With a lifetime key it uses the larger of local spending and reported key usage this month. It checks the lower of the local allowance and OpenRouter's reported key allowance, minus open holds. This can temporarily understate remaining funds. Final reported costs replace estimates.
+- A timeout never triggers automatic resubmission. Known pending jobs resume on server restart with the key configured. Keep the server running to download results before remote storage expires. **Retry download** only fetches an existing result. For unresolved charges, verify the final amount in [OpenRouter activity](https://openrouter.ai/activity) before using **Reconcile charge**. An interrupted submission without a job ID cannot be automatically recovered.
+- The server binds to 127.0.0.1 and has no login. Use it only on a trusted Mac. Paid runs send your prompt, settings and any starting image through OpenRouter to the provider. The API key stays server-side. Keep the entire ignored `data/` folder private and backed up. It contains the SQLite history, original inputs and downloaded MP4 files. Sample favorites use browser storage.
+- [OpenRouter video API](https://openrouter.ai/docs/guides/overview/multimodal/video-generation) and [key limits](https://openrouter.ai/docs/api/reference/limits).
+
+## Verify locally
+
+`npm test` uses simulated provider responses and temporary databases. `npm run build` type-checks and builds the browser bundle. Neither command submits a paid request.
+
+## Experiments
+
+1. Open **Experiment**. Write one prompt or choose **The Carpet Department**. Optionally add a shared first frame and a style preset. The six preset texts are editable and saved in this browser. Reset restores the original preset. Review shows the exact combined prompt.
+2. Choose at least two models. The starter pair uses 2 seconds at 480p. If the selected models support a common duration and resolution, **Match all** picks the shortest and lowest shared settings. Models without supported pricing stay in the Models catalog.
+3. **Review experiment** shows each estimate and the total. One confirmation authorizes one independent request per model. A partial failure can still incur charges on other jobs. Check experiment history before repeating an interrupted batch.
+4. Results get randomized letters that survive reloads. Play together, heart favorites and choose **Reveal models** to see model names, costs and settings. This also makes clips visible in Library and Create. Hiding names again affects only the comparison view. Blind viewing is a UI preference, not a security boundary.
+5. Find previous batches under **Experiment history**. After reveal, **Rerun in Create** copies the prompt, image and settings for a separate reviewed generation.
+
+### Repeat a blind test
+
+Under **Experiment → Experiment history**, click **Use setup** beside a run. It loads a new draft with the exact combined prompt (including any original preset wording), starting image, model selection, durations, resolutions and aspect ratio. The original results and blind labels stay intact. Review recalculates current prices. Loading the setup costs nothing.
+
+For a variation on **The Carpet Department**, change one detail in the scene while keeping the camera, models and clip settings fixed. Watch both versions before revealing. You can favorite both if each does something interesting.
