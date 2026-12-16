@@ -23,7 +23,7 @@
   padding: 0 12px;
   border-radius: 9px;
   background: var(--field);
-  border: 1px solid #36373c;
+  border: 1px solid #b7bbb1;
 }
 .modelSearch:focus-within {
   border-color: var(--lime);
@@ -65,14 +65,14 @@
 }
 .modeTabs .on,
 .sortToggle.on {
-  background: #34362c;
-  color: white;
-  border-color: #46484e;
+  background: #e5e9d5;
+  color: #191b16;
+  border-color: #b7bbb1;
 }
 .sortToggle.on {
   color: var(--lime);
-  border-color: #bafa7566;
-  background: #bafa7514;
+  border-color: #687d1266;
+  background: #687d1214;
 }
 .sortToggle svg {
   width: 15px;
@@ -101,8 +101,8 @@
   font-variant-numeric: tabular-nums;
 }
 .goalPill.on {
-  background: #bafa7516;
-  border-color: #bafa7566;
+  background: #687d1216;
+  border-color: #687d1266;
   color: var(--lime);
 }
 .goalPill.on small {
@@ -164,7 +164,7 @@
 .modelPrice strong {
   display: block;
   font-size: 16px;
-  color: #fff;
+  color: #191b16;
 }
 .modelPrice small {
   display: block;
@@ -185,22 +185,22 @@
   white-space: nowrap;
 }
 .tier-sketch {
-  color: #9be8ff;
+  color: #125575;
   border-color: #9be8ff44;
   background: #9be8ff12;
 }
 .tier-study {
   color: var(--lime);
-  border-color: #eef3b055;
-  background: #eef3b014;
+  border-color: #687d1255;
+  background: #687d1214;
 }
 .tier-specialist {
-  color: #f6c976;
+  color: #79500a;
   border-color: #f6c97644;
   background: #f6c97612;
 }
 .tier-hero {
-  color: #e6b8ff;
+  color: #663681;
   border-color: #e6b8ff44;
   background: #e6b8ff12;
 }
@@ -210,7 +210,7 @@
 }
 .modelTagline {
   margin: 0;
-  color: #f0f1f4;
+  color: #191b16;
   font-weight: 540;
   font-size: 13.5px;
   line-height: 1.45;
@@ -219,7 +219,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: #b7b9c1;
+  color: #53574d;
 }
 .watchOut {
   display: flex;
@@ -227,7 +227,7 @@
   gap: 7px;
   font-size: 12px;
   line-height: 1.45;
-  color: #e8c78a;
+  color: #79500a;
   background: #e8c78a10;
   border: 1px solid #e8c78a2b;
   border-radius: 8px;
@@ -248,9 +248,9 @@
   align-items: center;
   gap: 5px;
   font-size: 11.5px;
-  color: #c4c6ce;
+  color: #393d34;
   background: var(--field);
-  border: 1px solid #2b2c30;
+  border: 1px solid #d7d9d1;
   border-radius: 6px;
   padding: 4px 8px;
 }
@@ -260,8 +260,8 @@
   color: var(--muted);
 }
 .specChip.lit {
-  color: #e9f7d6;
-  border-color: #eef3b038;
+  color: #455611;
+  border-color: #687d1238;
 }
 .specChip.lit svg {
   color: var(--lime);
@@ -269,7 +269,7 @@
 .rates {
   display: block;
   font-size: 11.5px;
-  color: #9ea0aa;
+  color: #53574d;
   font-variant-numeric: tabular-nums;
 }
 .modelFoot {
@@ -278,7 +278,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-top: 10px;
-  border-top: 1px solid #26272b;
+  border-top: 1px solid #d7d9d1;
   flex-wrap: wrap;
 }
 .trackRecord {
@@ -299,7 +299,7 @@
   padding-left: 10px;
   font-size: 12.5px;
   line-height: 1.5;
-  color: #dfe1e8;
+  color: #191b16;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -322,8 +322,8 @@
 .noteSave {
   padding: 7px 12px;
   border-radius: 7px;
-  background: #bafa751a;
-  border: 1px solid #bafa7555;
+  background: #687d121a;
+  border: 1px solid #687d1255;
   color: var(--lime);
   font-size: 12px;
 }
@@ -340,7 +340,7 @@
   margin-top: 6px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #141510;
+  background: #ffffff;
   padding: 14px 18px;
 }
 .unavailableList summary {
@@ -359,7 +359,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid #25262a;
+  border-top: 1px solid #d7d9d1;
 }
 .unavailableRow > div {
   min-width: 0;
@@ -372,10 +372,10 @@
 .unavailableTag {
   margin: 4px 0 0;
   font-size: 12.5px;
-  color: #c7c9d1;
+  color: #393d34;
 }
 .unavailableWhy {
-  color: #9c9ea8;
+  color: #53574d;
   font-size: 12px;
 }
 
@@ -385,21 +385,21 @@
   padding: 11px 12px;
   border-radius: 10px;
   background: var(--field);
-  border: 1px solid #2b2c31;
+  border: 1px solid #d7d9d1;
   display: grid;
   gap: 7px;
 }
 .modelHint strong {
   font-size: 12.5px;
   font-weight: 560;
-  color: #eef0f4;
+  color: #191b16;
   line-height: 1.35;
 }
 .modelHint p {
   margin: 0;
   font-size: 12px;
   line-height: 1.48;
-  color: #adafb8;
+  color: #53574d;
 }
 .modelHint .watchOut {
   padding: 6px 8px;
@@ -413,7 +413,7 @@
 .choiceTag {
   display: block;
   font-size: 11px;
-  color: #8f929c;
+  color: #53574d;
   margin-top: 2px;
   line-height: 1.35;
 }

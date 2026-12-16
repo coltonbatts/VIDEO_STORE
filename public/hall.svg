@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 160" preserveAspectRatio="none">
  <defs>
   <linearGradient id="wall">
-   <stop stop-color="#27291c"/><stop offset=".45" stop-color="#aca968"/><stop offset=".85" stop-color="#626237"/><stop offset="1" stop-color="#252817"/>
+   <stop stop-color="#aaac99"/><stop offset=".45" stop-color="#f3f2dc"/><stop offset=".85" stop-color="#d7d7bc"/><stop offset="1" stop-color="#949780"/>
   </linearGradient>
   <linearGradient id="floor" x2="0" y2="1">
-   <stop stop-color="#292819"/><stop offset="1" stop-color="#716d43"/>
+   <stop stop-color="#989984"/><stop offset="1" stop-color="#d9dac8"/>
   </linearGradient>
   <radialGradient id="lamp"><stop stop-color="#ffffd9"/><stop offset="1" stop-color="#ffffbd" stop-opacity="0"/></radialGradient>
   <filter id="grain"><feTurbulence baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter>
   <g id="bay">
    <path fill="url(#wall)" d="M745 0H760L928 40V120L760 160H745Z"/>
-   <path fill="#1e2013" d="M745 150H760L928 115V120L760 160H745Z"/>
+   <path fill="#898b77" d="M745 150H760L928 115V120L760 160H745Z"/>
    <path fill="#10120b" d="M646 0H734V150H646Z"/>
-   <path fill="#44432a" d="M646 0H675V144L646 150Z"/>
-   <path fill="#b0ad71" d="M734 0H760V150H734Z"/>
+   <path fill="#777968" d="M646 0H675V144L646 150Z"/>
+   <path fill="#f7f6e8" d="M734 0H760V150H734Z"/>
   </g>
  </defs>
- <rect width="1440" height="160" fill="#484932"/>
- <path stroke="#28291c" d="M835 0L1096 80 1357 0M982 0L1096 80 1210 0M0 30H1440M0 53H1440M0 68H1440"/>
+ <rect width="1440" height="160" fill="#c6c8b2"/>
+ <path stroke="#999c89" d="M835 0L1096 80 1357 0M982 0L1096 80 1210 0M0 30H1440M0 53H1440M0 68H1440"/>
  <path fill="url(#floor)" d="M0 80H1440V160H0Z"/>
  <use href="#bay"/>
  <use href="#bay" transform="translate(2192) scale(-1 1)"/>

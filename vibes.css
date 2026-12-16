@@ -13,7 +13,7 @@
   margin: 20px 0;
 }
 .vibeInput {
-  border: 1px solid #44474a;
+  border: 1px solid #b7bbb1;
   border-radius: 12px;
   padding: 0 18px;
   background: var(--panel);
@@ -80,7 +80,7 @@
 .vibeResults blockquote {
   margin: 12px 0;
   line-height: 1.6;
-  color: #ccc;
+  color: #393d34;
   overflow-wrap: anywhere;
 }
 .tools {
@@ -129,15 +129,15 @@
   margin-top: 10px;
   padding: 9px 10px;
   width: 100%;
-  background: #bafa750d;
+  background: #687d120d;
   color: var(--lime);
-  border: 1px solid #bafa752b;
+  border: 1px solid #687d122b;
   border-radius: 8px;
   font-size: 13px;
 }
 .tryPrompt:hover {
-  background: #bafa751c;
-  border-color: #bafa7566;
+  background: #687d121c;
+  border-color: #687d1266;
 }
 .tryPrompt svg {
   width: 15px;

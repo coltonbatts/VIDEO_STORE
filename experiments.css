@@ -100,7 +100,7 @@
   border-bottom: 1px solid var(--line);
 }
 .choice.chosen {
-  background: #bafa750c;
+  background: #687d120c;
 }
 .choice label {
   cursor: pointer;
@@ -148,7 +148,7 @@
   margin: 14px 0;
 }
 .exp [role="alert"] {
-  color: #ffab9e;
+  color: #972a12;
 }
 .past {
   width: 100%;

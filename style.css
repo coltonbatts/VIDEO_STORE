@@ -2,16 +2,16 @@
   box-sizing: border-box;
 }
 :root {
-  color-scheme: dark;
-  --lime: #eef3b0;
-  --line: #383931;
-  --muted: #b2b3a7;
-  --panel: #1b1c18;
-  --field: #11120f;
+  color-scheme: light;
+  --lime: #455611;
+  --line: #d7d9d1;
+  --muted: #53574d;
+  --panel: #ffffff;
+  --field: #f6f7f3;
   font:
     14px "Inter Variable",
     system-ui;
-  color: #f4f3e9;
+  color: #191b16;
 }
 button,
 a,
@@ -47,7 +47,7 @@ a {
   padding: 0;
   cursor: pointer;
   text-decoration: none;
-  color: #cccdc1;
+  color: #393d34;
   font-weight: 500;
   transition: 0.16s;
 }
@@ -69,7 +69,7 @@ svg {
 }
 header {
   border-bottom: 1px solid var(--line);
-  background: #141510;
+  background: #ffffff;
 }
 .bar,
 main {
@@ -81,7 +81,7 @@ main {
   gap: clamp(24px, 5vw, 84px);
 }
 .hall {
-  background: linear-gradient(90deg,#12130f 18%,#12130fe8 36%,transparent 72%,#12130fbc),
+  background: linear-gradient(90deg,#ffffff 18%,#ffffffed 36%,transparent 72%,#ffffff70),
     url(/hall.svg) center / 100% 100%;
 }
 .brand {
@@ -133,8 +133,8 @@ nav .active:after {
 }
 .demo {
   font-size: 12px;
-  background: #262820;
-  border: 1px solid #414238;
+  background: #f6f7f3;
+  border: 1px solid #d7d9d1;
   padding: 7px 11px;
   border-radius: 4px;
 }
@@ -148,7 +148,7 @@ nav .active:after {
   font-size: 13px;
   display: grid;
   gap: 7px;
-  color: white;
+  color: #191b16;
 }
 small {
   color: var(--muted);
@@ -163,7 +163,7 @@ progress {
   overflow: hidden;
 }
 progress::-webkit-progress-bar {
-  background: #34353a;
+  background: #d7d9d1;
 }
 progress::-webkit-progress-value {
   background: var(--lime);
@@ -217,7 +217,7 @@ h3 {
 }
 p {
   line-height: 1.6;
-  color: #c1c2b7;
+  color: #393d34;
   margin: 12px 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -239,10 +239,10 @@ aside .line > button:not(.link, .switch) {
 }
 .tabs .on,
 .filters .on {
-  background: #34362c;
-  color: white;
+  background: #e5e9d5;
+  color: #191b16;
   border-radius: 4px;
-  box-shadow: 0 1px 4px #0004;
+  box-shadow: 0 1px 4px #0001;
 }
 label {
   font-size: 13px;
@@ -265,7 +265,7 @@ select,
 .drop {
   border-radius: 4px;
   background: var(--field);
-  border: 1px solid #36373c;
+  border: 1px solid #b7bbb1;
 }
 .prompt,
 .select {
@@ -293,12 +293,12 @@ textarea {
   font-size: 14px;
 }
 textarea::placeholder {
-  color: #85878f;
+  color: #53574d;
 }
 .prompt small {
   justify-self: end;
   font-size: 11px;
-  color: #90919a;
+  color: #53574d;
 }
 select,
 .filters input {
@@ -318,14 +318,14 @@ select,
   text-overflow: ellipsis;
 }
 option {
-  background: #1a1b1d;
+  background: #f6f7f3;
 }
 .select svg {
   position: absolute;
   pointer-events: none;
   top: 50%;
   transform: translateY(-50%);
-  color: #adafb7;
+  color: #53574d;
   left: 13px;
 }
 .select svg:last-child {
@@ -350,14 +350,14 @@ option {
   padding-right: 24px;
 }
 .switch {
-  background: #383a40;
+  background: #93988b;
   width: 36px;
   border-radius: 4px;
   justify-content: start;
   padding: 3px;
 }
 .switch i {
-  background: #e7e7e8;
+  background: #ffffff;
   width: 15px;
   height: 15px;
   border-radius: 50%;
@@ -367,7 +367,7 @@ option {
   justify-content: end;
 }
 .switch[aria-checked="true"] i {
-  background: #181917;
+  background: #ffffff;
 }
 .bill {
   padding-top: 20px;
@@ -385,15 +385,15 @@ option {
 }
 .primary {
   background: var(--lime);
-  color: #13190d;
+  color: #ffffff;
   padding: 13px 18px;
   font-weight: 630;
   font-size: 14px;
   border-radius: 4px;
 }
 .primary:hover {
-  background: #f8ffbf;
-  color: #13190d;
+  background: #273106;
+  color: #ffffff;
 }
 .bill .primary {
   width: 100%;
@@ -436,7 +436,8 @@ video {
 }
 .badge,
 .tile span {
-  background: #101114a8;
+  color: white;
+  background: #101114bf;
   backdrop-filter: blur(10px);
   position: absolute;
   display: flex;
@@ -512,7 +513,7 @@ video {
   align-items: start;
   flex-direction: column;
   gap: 5px;
-  color: #eee;
+  color: #191b16;
 }
 .tile div {
   width: 100%;
@@ -550,11 +551,11 @@ video {
 }
 .tile small {
   font-size: 11px;
-  color: #999ba5;
+  color: #53574d;
 }
 dialog {
   width: min(440px, 93vw);
-  color: white;
+  color: #191b16;
   max-height: 85vh;
 }
 dialog::backdrop {
@@ -587,7 +588,7 @@ dialog img,
 }
 .error {
   padding: 16px;
-  background: #552728;
+  background: #ffe6df;
   margin-bottom: 18px;
   display: flex;
   justify-content: space-between;
@@ -838,7 +839,7 @@ em {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.55;
-  color: #c8c9ce;
+  color: #393d34;
 }
 .clipPrompt .clamped {
   display: -webkit-box;
@@ -854,4 +855,11 @@ em {
 @media (max-width: 560px) {
   nav button { font-size: clamp(9px, 2.6vw, 12px); }
   nav { gap: 3px; }
+}
+
+.player, .tile div { color: white; --muted: #ddd; --lime: #eef3b0; }
+.player button, .tile svg { color: white; }
+.brand img { filter: brightness(.12); }
+@media (max-width: 560px) {
+  .hall { background-image: linear-gradient(90deg,white 25%,#ffffffed 49%,transparent 76%),url(/hall.svg); }
 }
