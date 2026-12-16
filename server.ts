@@ -1,3 +1,4 @@
+import { createVibes } from "./vibes.ts";
 import express from "express";
 import { createMemory } from "./memory.ts";
 import { existsSync, readFileSync } from "node:fs";
@@ -11,9 +12,11 @@ const memory = createMemory(
     ? readFileSync("data/commandcenter.txt", "utf8").trim()
     : undefined,
 );
+const vibes = createVibes(memory.cues);
 async function syncHistory() {
   for (const c of lab.history().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)))
     await memory.ensure(c);
+  void vibes.sync(lab.history());
 }
 const app = express();
 const port = 4317,
@@ -35,6 +38,10 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "12mb" }));
+app.get("/api/vibes", (_, res) => res.json(vibes.status(lab.history())));
+app.post("/api/vibes", async (req, res) =>
+  res.json(await vibes.search(lab.history(), req.body)),
+);
 app.get("/api/models", async (_, res) => res.json(await lab.refresh()));
 app.get("/api/history", (_, res) =>
   res.json(lab.history().map((c) => ({ ...c, ...memory.info(c.id) }))),
@@ -60,6 +67,7 @@ app.post("/api/submit", async (req, res) =>
 app.post("/api/reaction", async (req, res) => {
   const c = lab.react(req.body.id, req.body.text);
   await memory.ensure(c);
+  void vibes.sync([c]);
   res.json(memory.info(c.id));
 });
 app.post("/api/favorite", (req, res) => {

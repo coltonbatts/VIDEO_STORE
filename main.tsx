@@ -1,3 +1,4 @@
+import { Vibes } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
 import { Experiment, StyleInput, compose, carpet } from "./experiments";
@@ -275,11 +276,17 @@ function App() {
     apply("");
     reset((n) => n + 1);
   }
+  const [vibeMode, vibe] = useState(true);
   const [query, searchClips] = useState("");
   const [target, jump] = useState("");
   useEffect(() => {
     const route = () => {
       const [kind, id] = location.hash.slice(1).split("/");
+      if (kind === "vibes") {
+        go(3);
+        vibe(true);
+        return;
+      }
       if (!id) return;
       if (kind === "experiment") {
         jump(id);
@@ -295,7 +302,7 @@ function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   const [actual, changeActual] = useState("");
-  const [page, go] = useState(0),
+  const [page, go] = useState(location.hash === "#vibes" ? 3 : 0),
     [models, list] = useState<Model[]>([]),
     [fresh, live] = useState(false),
     [history, save] = useState<Clip[]>([]),
@@ -344,8 +351,11 @@ function App() {
   const report = (e: unknown) =>
     warn(e instanceof Error ? e.message : String(e));
   useEffect(() => {
-    Promise.all([load(), funds(), refresh()]).catch(report);
+    load().catch(report);
   }, []);
+  useEffect(() => {
+    if (page !== 3 && !budget) Promise.all([funds(), refresh()]).catch(report);
+  }, [page]);
   useEffect(() => {
     if (
       !history.some(
@@ -356,11 +366,12 @@ function App() {
     )
       return;
     const id = setTimeout(
-      () => Promise.all([load(), funds()]).catch(report),
+      () =>
+        Promise.all([load(), ...(page === 3 ? [] : [funds()])]).catch(report),
       4000,
     );
     return () => clearTimeout(id);
-  }, [history]);
+  }, [history, page]);
   useEffect(() => {
     if (dialog) modal.current?.showModal();
     else modal.current?.close();
@@ -582,36 +593,42 @@ function App() {
               );
             })}
           </nav>
-          <div className="account">
-            <button className="demo" onClick={() => show("setup")}>
-              <span />
-              {!budget
-                ? "Checking"
-                : budget.demo
-                  ? "Demo mode"
-                  : budget.error
-                    ? "Key issue"
-                    : "Live mode"}
-            </button>
-            <button
-              className="wallet"
-              onClick={() => {
-                funds().catch(report);
-                show("setup");
-              }}
-            >
-              <span>
-                {budget?.error
-                  ? "Unavailable"
-                  : money(budget?.remaining ?? 0) + " left"}{" "}
-                <small>/ {money(MONTH)}</small>
-              </span>
-              <progress max={MONTH} value={budget?.remaining ?? 0} />
-            </button>
-            <button title="Settings" onClick={() => show("setup")}>
-              <Settings2 />
-            </button>
-          </div>
+          {page === 3 && !budget ? (
+            <div className="account">
+              <small>Local library</small>
+            </div>
+          ) : (
+            <div className="account">
+              <button className="demo" onClick={() => show("setup")}>
+                <span />
+                {!budget
+                  ? "Checking"
+                  : budget.demo
+                    ? "Demo mode"
+                    : budget.error
+                      ? "Key issue"
+                      : "Live mode"}
+              </button>
+              <button
+                className="wallet"
+                onClick={() => {
+                  funds().catch(report);
+                  show("setup");
+                }}
+              >
+                <span>
+                  {budget?.error
+                    ? "Unavailable"
+                    : money(budget?.remaining ?? 0) + " left"}{" "}
+                  <small>/ {money(MONTH)}</small>
+                </span>
+                <progress max={MONTH} value={budget?.remaining ?? 0} />
+              </button>
+              <button title="Settings" onClick={() => show("setup")}>
+                <Settings2 />
+              </button>
+            </div>
+          )}
         </div>
       </header>
       <main>
@@ -1029,21 +1046,53 @@ function App() {
                 Favorites
               </button>
             </div>
-            {favorites && !clips.some(favorite) && (
-              <p>Favorite a clip in Preview to save it here.</p>
-            )}
-            <input
-              className="memorySearch"
-              type="search"
-              placeholder="Search reactions or prompts"
-              aria-label="Search clips"
-              value={query}
-              onChange={(e) => searchClips(e.target.value)}
-            />
-            {grid(
-              clips.filter(
-                (x) => (!favorites || favorite(x)) && matches(x, query),
-              ),
+            <div className="vibeModes">
+              {["Vibe search", "Keywords"].map((x, i) => (
+                <button
+                  key={x}
+                  className={vibeMode === !i ? "on" : ""}
+                  onClick={() => vibe(!i)}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+            {vibeMode ? (
+              <Vibes
+                clips={history}
+                favorites={favorites}
+                api={api}
+                load={load}
+                open={(c) => {
+                  if (c.experiment) {
+                    jump(c.experiment);
+                    go(4);
+                  } else {
+                    select(c.id);
+                    go(0);
+                  }
+                  window.scrollTo(0, 0);
+                }}
+              />
+            ) : (
+              <>
+                {favorites && !clips.some(favorite) && (
+                  <p>Favorite a clip in Preview to save it here.</p>
+                )}
+                <input
+                  className="memorySearch"
+                  type="search"
+                  placeholder="Search reactions or prompts"
+                  aria-label="Search clips"
+                  value={query}
+                  onChange={(e) => searchClips(e.target.value)}
+                />
+                {grid(
+                  clips.filter(
+                    (x) => (!favorites || favorite(x)) && matches(x, query),
+                  ),
+                )}
+              </>
             )}
           </section>
         )}

@@ -73,6 +73,12 @@ test("local previews and append-only notes preserve blind labels and personal ed
     ).length,
     2,
   );
+  appendFileSync(
+    file,
+    "\n- [[#Clip A|Clip A]] — Pastel light\n- [[#Clip B|Clip B]] — Fluorescent green\n",
+  );
+  assert.deepEqual(restart.cues(a), ["Pastel light"]);
+  assert.deepEqual(restart.cues(b), ["Fluorescent green"]);
   assert.ok(mem.info("abc").noteUrl?.startsWith("obsidian://open?"));
   await restart.ensure({ ...b, id: "ddd", video: "/media/ddd.mp4" });
   assert.ok(restart.info("ddd").syncError);

@@ -50,6 +50,37 @@ export function createMemory(dir: string, vault?: string) {
   >();
   const synced = new Map<string, number>();
   const running = new Map<string, Promise<void>>();
+  const notesById = new Map<string, string>();
+  const cueCache = new Map<string, { mtime: number; lines: string[] }>();
+  function cues(c: Clip) {
+    const file = notesById.get(c.id);
+    if (!file) return [];
+    try {
+      const stat = lstatSync(file);
+      if (!stat.isFile()) return [];
+      let entry = cueCache.get(file);
+      if (entry?.mtime !== stat.mtimeMs) {
+        const text = readFileSync(file, "utf8");
+        entry = { mtime: stat.mtimeMs, lines: text.split(/\r?\n/) };
+        cueCache.set(file, entry);
+      }
+      const label = c.experiment
+        ? "Clip " + String.fromCharCode(65 + c.slot!)
+        : "Clip";
+      const prefix = "- [[#" + label + "|" + label + "]]";
+      return entry.lines
+        .filter((line) => line.startsWith(prefix))
+        .map((line) =>
+          line
+            .slice(prefix.length)
+            .replace(/^\s*[—:-]?\s*/, "")
+            .slice(0, 2000),
+        )
+        .filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
   function publish(c: Clip, thumb: string) {
     if (!vault) return;
     if (!existsSync(join(vault, "AGENT-GUIDE.md")))
@@ -63,7 +94,7 @@ export function createMemory(dir: string, vault?: string) {
     if (!existsSync(index))
       writeFileSync(
         index,
-        "# Creative Library\n\n[[Knowledge/Knowledge|Knowledge]] · Video Lab\n\nSearch this folder for a phrase you remember. Each entry links to the original footage on this Mac. Open the comparison in Video Lab to play clips together or add a reaction.\n\n## Experiments and clips\n",
+        "# Creative Library\n\n[[Knowledge/Knowledge|Knowledge]] · Video Lab\n\n[Search footage by vibe](http://127.0.0.1:4317/#vibes)\n\nSearch this folder for a phrase you remember. Each entry links to the original footage on this Mac. Open the comparison in Video Lab to play clips together or add a reaction.\n\n## Experiments and clips\n",
         { flag: "wx" },
       );
     const id = c.experiment || c.id;
@@ -112,6 +143,7 @@ export function createMemory(dir: string, vault?: string) {
       !readFileSync(file, "utf8").split("\n").includes(marker)
     )
       throw Error("Unrelated note at target path");
+    notesById.set(c.id, file);
     const jpg = basename(thumb);
     if (!existsSync(join(images, jpg)))
       copyFileSync(thumb, join(images, jpg), constants.COPYFILE_EXCL);
@@ -226,5 +258,5 @@ export function createMemory(dir: string, vault?: string) {
     running.set(c.id, task);
     await task;
   }
-  return { ensure, info };
+  return { ensure, info, cues };
 }
