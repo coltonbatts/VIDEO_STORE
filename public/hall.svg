@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 160" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="wall">
+   <stop stop-color="#27291c"/><stop offset=".45" stop-color="#aca968"/><stop offset=".85" stop-color="#626237"/><stop offset="1" stop-color="#252817"/>
+  </linearGradient>
+  <linearGradient id="floor" x2="0" y2="1">
+   <stop stop-color="#292819"/><stop offset="1" stop-color="#716d43"/>
+  </linearGradient>
+  <radialGradient id="lamp"><stop stop-color="#ffffd9"/><stop offset="1" stop-color="#ffffbd" stop-opacity="0"/></radialGradient>
+  <filter id="grain"><feTurbulence baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter>
+  <g id="bay">
+   <path fill="url(#wall)" d="M745 0H760L928 40V120L760 160H745Z"/>
+   <path fill="#1e2013" d="M745 150H760L928 115V120L760 160H745Z"/>
+   <path fill="#10120b" d="M646 0H734V150H646Z"/>
+   <path fill="#44432a" d="M646 0H675V144L646 150Z"/>
+   <path fill="#b0ad71" d="M734 0H760V150H734Z"/>
+  </g>
+ </defs>
+ <rect width="1440" height="160" fill="#484932"/>
+ <path stroke="#28291c" d="M835 0L1096 80 1357 0M982 0L1096 80 1210 0M0 30H1440M0 53H1440M0 68H1440"/>
+ <path fill="url(#floor)" d="M0 80H1440V160H0Z"/>
+ <use href="#bay"/>
+ <use href="#bay" transform="translate(2192) scale(-1 1)"/>
+ <use href="#bay" transform="translate(548 40) scale(.5)"/>
+ <use href="#bay" transform="translate(1644 40) scale(-.5 .5)"/>
+ <rect x="1012" y="60" width="168" height="40" fill="url(#wall)"/>
+ <rect x="1085" y="65" width="22" height="35" fill="#15160f"/>
+ <ellipse cx="1096" cy="12" rx="228" ry="48" fill="url(#lamp)" opacity=".65"/>
+ <path fill="#ffffe3" d="M987 4H1205L1177 22H1015ZM1044 37H1148L1137 45H1055ZM1070 55H1122L1118 59H1074Z"/>
+ <rect width="1440" height="160" filter="url(#grain)" opacity=".22"/>
+</svg>

@@ -27,8 +27,8 @@ export function Reaction({
       edit("");
       notify(
         info.noteUrl
-          ? "Saved in Video Lab and CommandCenter."
-          : "Saved in Video Lab.",
+          ? "Saved in Video Store and CommandCenter."
+          : "Saved in Video Store.",
       );
       await refresh().catch(() =>
         notify("Saved. Refresh to see your reaction."),

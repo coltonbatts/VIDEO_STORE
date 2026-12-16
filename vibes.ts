@@ -149,7 +149,7 @@ export function createVibes(cues: (clip: Clip) => string[]) {
       );
     if (!status(clips).available)
       throw Error(
-        "Local search unavailable. Run npm run setup:vibes and restart Video Lab.",
+        "Local search unavailable. Run npm run setup:vibes and restart Video Store.",
       );
     const reply = await request({
       type: "search",

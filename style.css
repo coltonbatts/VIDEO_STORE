@@ -3,15 +3,15 @@
 }
 :root {
   color-scheme: dark;
-  --lime: #c0f478;
-  --line: #303134;
-  --muted: #a5a6ae;
-  --panel: #191a1d;
-  --field: #111215;
+  --lime: #eef3b0;
+  --line: #383931;
+  --muted: #b2b3a7;
+  --panel: #1b1c18;
+  --field: #11120f;
   font:
     14px "Inter Variable",
     system-ui;
-  color: #f4f4f6;
+  color: #f4f3e9;
 }
 button,
 a,
@@ -47,7 +47,7 @@ a {
   padding: 0;
   cursor: pointer;
   text-decoration: none;
-  color: #c4c5ca;
+  color: #cccdc1;
   font-weight: 500;
   transition: 0.16s;
 }
@@ -69,7 +69,7 @@ svg {
 }
 header {
   border-bottom: 1px solid var(--line);
-  background: #151619;
+  background: #141510;
 }
 .bar,
 main {
@@ -77,34 +77,32 @@ main {
   margin: auto;
 }
 .bar {
-  height: 76px;
+  height: 60px;
   gap: clamp(24px, 5vw, 84px);
 }
+.hall {
+  background: linear-gradient(90deg,#12130f 18%,#12130fe8 36%,transparent 72%,#12130fbc),
+    url(/hall.svg) center / 100% 100%;
+}
 .brand {
-  font-size: 21px;
-  font-weight: 690;
-  letter-spacing: -0.9px;
-  gap: 13px;
-  white-space: nowrap;
+  margin: auto;
+  width: min(100% - 7vw, 1420px);
+  height: clamp(95px, 9vw, 144px);
+  font-size: clamp(32px, 4vw, 64px);
+  letter-spacing: -.066em;
+  font-weight: 550;
+  gap: .28em;
 }
-.brand i {
-  transform: skew(-19deg);
-  display: flex;
-  gap: 3px;
-  margin-left: 4px;
+.brand img { width: .87em; }
+.bar { border-top: 1px solid var(--line); }
+nav button, .demo, .wallet {
+  font: 12px ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .04em;
 }
-.brand b {
-  background: var(--lime);
-  width: 7px;
-  height: 24px;
-  border-radius: 1px;
-}
-.brand b:first-child {
-  height: 16px;
-  margin-top: 8px;
-}
-.brand b:last-child {
-  height: 16px;
+@media (max-width: 940px) {
+  .brand { width: min(92%, 730px); }
+  .hall { background-size: cover, 800px 100%; background-position: center, 76% center; }
 }
 nav {
   height: 100%;
@@ -135,10 +133,10 @@ nav .active:after {
 }
 .demo {
   font-size: 12px;
-  background: #27282c;
-  border: 1px solid #37383c;
+  background: #262820;
+  border: 1px solid #414238;
   padding: 7px 11px;
-  border-radius: 20px;
+  border-radius: 4px;
 }
 .demo span {
   width: 6px;
@@ -182,7 +180,7 @@ main {
 aside,
 dialog {
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 4px;
   background: var(--panel);
   padding: 24px;
 }
@@ -219,7 +217,7 @@ h3 {
 }
 p {
   line-height: 1.6;
-  color: #b9bbc2;
+  color: #c1c2b7;
   margin: 12px 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -229,7 +227,7 @@ aside .line > button:not(.link, .switch) {
 }
 .tabs {
   background: var(--field);
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 4px;
   gap: 2px;
 }
@@ -241,9 +239,9 @@ aside .line > button:not(.link, .switch) {
 }
 .tabs .on,
 .filters .on {
-  background: #303236;
+  background: #34362c;
   color: white;
-  border-radius: 7px;
+  border-radius: 4px;
   box-shadow: 0 1px 4px #0004;
 }
 label {
@@ -265,7 +263,7 @@ label {
 select,
 .filters input,
 .drop {
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--field);
   border: 1px solid #36373c;
 }
@@ -354,7 +352,7 @@ option {
 .switch {
   background: #383a40;
   width: 36px;
-  border-radius: 12px;
+  border-radius: 4px;
   justify-content: start;
   padding: 3px;
 }
@@ -391,10 +389,10 @@ option {
   padding: 13px 18px;
   font-weight: 630;
   font-size: 14px;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 .primary:hover {
-  background: #d4ffa0;
+  background: #f8ffbf;
   color: #13190d;
 }
 .bill .primary {
@@ -414,7 +412,7 @@ option {
 .filters button {
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 13px;
   background: var(--panel);
 }
@@ -424,7 +422,7 @@ option {
   aspect-ratio: 16/9;
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 4px;
   background: #060607;
 }
 video {
@@ -448,7 +446,7 @@ video {
   padding: 6px 10px;
   top: 16px;
   left: 16px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .play {
   position: absolute;
@@ -518,7 +516,7 @@ video {
 }
 .tile div {
   width: 100%;
-  border-radius: 9px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
   margin-bottom: 5px;
@@ -664,7 +662,7 @@ em {
   .bar {
     height: auto;
     flex-wrap: wrap;
-    padding-top: 16px;
+    padding-top: 12px;
     gap: 12px;
   }
   nav {
@@ -691,12 +689,6 @@ em {
   }
 }
 @media (max-width: 560px) {
-  .brand {
-    font-size: 17px;
-  }
-  .brand b {
-    width: 5px;
-  }
   .account {
     gap: 8px;
   }
@@ -780,7 +772,7 @@ em {
   font-size: 13px;
   border: 1px solid var(--line);
   padding: 11px 13px;
-  border-radius: 9px;
+  border-radius: 4px;
   margin: 10px 0;
   min-height: 68px;
 }
@@ -817,7 +809,7 @@ em {
 .clipPrompt {
   margin-top: 12px;
   min-width: 0;
-  border-radius: 9px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   padding: 11px 13px;
   background: var(--panel);
@@ -857,4 +849,9 @@ em {
 .clipPrompt small {
   display: block;
   margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+  nav button { font-size: clamp(9px, 2.6vw, 12px); }
+  nav { gap: 3px; }
 }

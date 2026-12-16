@@ -86,7 +86,7 @@ export function Vibes({
         if (next.available && next.ready < next.total)
           timer = window.setTimeout(check, 2000);
       } catch {
-        if (active) warn("Cannot reach the local index. Reload Video Lab.");
+        if (active) warn("Cannot reach the local index. Reload Video Store.");
       }
     }
     check();
@@ -206,14 +206,14 @@ export function Vibes({
       </div>
       {!keywords && status && !status.available && (
         <p>
-          Run <code>npm run setup:vibes</code> and restart Video Lab to enable
+          Run <code>npm run setup:vibes</code> and restart Video Store to enable
           local search. Keyword search remains available.
         </p>
       )}
       {!!status?.failed && (
         <p>
           {status.failed} clip(s) could not be indexed. Check the original files
-          and FFmpeg. Video Lab will retry locally.
+          and FFmpeg. Video Store will retry locally.
         </p>
       )}
       {error && <p role="alert">{error}</p>}

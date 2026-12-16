@@ -225,12 +225,12 @@ function unavailableReasonFor(m: Model, imageMode: boolean): string {
   }
   const skus = Object.keys(m.pricing_skus ?? {});
   if (skus.some((k) => k.startsWith("video_tokens"))) {
-    return "Token-billed on OpenRouter; Video Lab can't estimate an exact clip price yet.";
+    return "Token-billed on OpenRouter; Video Store can't estimate an exact clip price yet.";
   }
   if (skus.some((k) => /_(low|high)_/.test(k))) {
-    return "Uses tiered quality pricing on OpenRouter not yet estimated by Video Lab.";
+    return "Uses tiered quality pricing on OpenRouter not yet estimated by Video Store.";
   }
-  return "Uses an OpenRouter pricing format Video Lab doesn't estimate yet.";
+  return "Uses an OpenRouter pricing format Video Store doesn't estimate yet.";
 }
 
 function buildRateSummary(m: Model, baseImg: boolean): {

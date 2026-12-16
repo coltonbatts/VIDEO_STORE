@@ -544,7 +544,7 @@ export function ModelsGuide({
           open={Boolean(search.trim()) && visibleReady.length === 0}
         >
           <summary>
-            Unavailable in Video Lab ({visibleUnavailable.length}) — why these
+            Unavailable in Video Store ({visibleUnavailable.length}) — why these
             can’t be run yet
           </summary>
           <div className="unavailableRows">

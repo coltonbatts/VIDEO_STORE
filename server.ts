@@ -107,7 +107,7 @@ app.use(((err, req, res, next) =>
   })) as express.ErrorRequestHandler);
 app.listen(port, "127.0.0.1", (error) => {
   if (error) throw error;
-  console.log("Video Lab http://" + host);
+  console.log("Video Store http://" + host);
   async function poll() {
     await lab.tick();
     await syncHistory();

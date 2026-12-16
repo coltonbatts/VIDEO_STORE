@@ -94,7 +94,7 @@ export function createMemory(dir: string, vault?: string) {
     if (!existsSync(index))
       writeFileSync(
         index,
-        "# Creative Library\n\n[[Knowledge/Knowledge|Knowledge]] · Video Lab\n\n[Search footage by vibe](http://127.0.0.1:4317/#vibes)\n\nSearch this folder for a phrase you remember. Each entry links to the original footage on this Mac. Open the comparison in Video Lab to play clips together or add a reaction.\n\n## Experiments and clips\n",
+        "# Creative Library\n\n[[Knowledge/Knowledge|Knowledge]] · Video Store\n\n[Search footage by vibe](http://127.0.0.1:4317/#vibes)\n\nSearch this folder for a phrase you remember. Each entry links to the original footage on this Mac. Open the comparison in Video Store to play clips together or add a reaction.\n\n## Experiments and clips\n",
         { flag: "wx" },
       );
     const id = c.experiment || c.id;
@@ -127,7 +127,7 @@ export function createMemory(dir: string, vault?: string) {
             stamp(c.at).slice(0, 10),
           "[Open " +
             (c.experiment ? "blind comparison" : "clip") +
-            " in Video Lab](" +
+            " in Video Store](" +
             route +
             ")",
           "## Original prompt",

@@ -65,7 +65,7 @@
 }
 .modeTabs .on,
 .sortToggle.on {
-  background: #303236;
+  background: #34362c;
   color: white;
   border-color: #46484e;
 }
@@ -191,8 +191,8 @@
 }
 .tier-study {
   color: var(--lime);
-  border-color: #c0f47855;
-  background: #c0f47814;
+  border-color: #eef3b055;
+  background: #eef3b014;
 }
 .tier-specialist {
   color: #f6c976;
@@ -261,7 +261,7 @@
 }
 .specChip.lit {
   color: #e9f7d6;
-  border-color: #c0f47838;
+  border-color: #eef3b038;
 }
 .specChip.lit svg {
   color: var(--lime);
@@ -340,7 +340,7 @@
   margin-top: 6px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #151619;
+  background: #141510;
   padding: 14px 18px;
 }
 .unavailableList summary {

@@ -598,15 +598,13 @@ function App() {
   return (
     <>
       <header>
-        <div className="bar">
+        <div className="hall">
           <div className="brand">
-            <i>
-              <b />
-              <b />
-              <b />
-            </i>
-            Video Lab
+            <img src="/icon.svg" alt="" />
+            Video Store
           </div>
+        </div>
+        <div className="bar">
           <nav>
             {[0, 4, 1, 2, 3].map((i) => {
               const x = pages[i];
@@ -1206,7 +1204,7 @@ function App() {
             {budget?.lifetimeRemaining !== undefined ? (
               <p>
                 OpenRouter key · {money(budget.lifetimeRemaining)} remaining on
-                the lifetime limit. Video Lab applies its own {money(MONTH)}{" "}
+                the lifetime limit. Video Store applies its own {money(MONTH)}{" "}
                 monthly budget.
               </p>
             ) : (

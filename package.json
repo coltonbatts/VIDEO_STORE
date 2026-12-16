@@ -1,5 +1,5 @@
 {
-  "name": "ai_video",
+  "name": "video-store",
   "version": "1.0.0",
   "description": "Local OpenRouter video experiments with per-clip estimates and a monthly budget",
   "scripts": {

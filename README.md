@@ -1,4 +1,4 @@
-# Video Lab
+# Video Store
 
 A private local workspace for short OpenRouter video experiments. Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2.
 
@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open [Video Lab](http://127.0.0.1:4317). The start command builds the interface and starts the local server. Stop with Control-C. Restart after editing code or configuration.
+Open [Video Store](http://127.0.0.1:4317). The start command builds the interface and starts the local server. Stop with Control-C. Restart after editing code or configuration.
 
 Without a key the app uses the public video catalog and four bundled five-second landscape animations. Demo runs save your test settings against sample footage. They neither synthesize a new video nor send your prompts or images to a provider. If the catalog is unavailable, demo mode uses the bundled December 16, 2026 snapshot.
 
 ## Enable paid clips
 
-1. Create a separate [OpenRouter key](https://openrouter.ai/settings/keys) for Video Lab. Choose a **$20 monthly** cap or a **$50 lifetime** cap. Video Lab keeps its $20 monthly budget with either option. Keep Hermes on its existing key. The two keys can still draw from the same account credits.
+1. Create a separate [OpenRouter key](https://openrouter.ai/settings/keys) for Video Store. Choose a **$20 monthly** cap or a **$50 lifetime** cap. Video Store keeps its $20 monthly budget with either option. Keep Hermes on its existing key. The two keys can still draw from the same account credits.
 2. Copy `.env.example` to `.env` in this folder and put the new key after `VIDEO_LAB_KEY=`. Keep the file private. Never paste your key into a prompt. Restart the app. An exported VIDEO_LAB_KEY takes precedence over the file.
 3. Choose **Text to video** or **Image to video**. For images, upload a JPEG, PNG or WebP up to 8 MB. Try Wan 3.0 at 480p and two seconds. Check the current estimate and remaining budget before confirming.
 4. Use **Reuse** to copy a clip's inputs, change the model and review a second run. Changing models resets output settings to short, low-resolution defaults. Choose two saved clips under **Compare** and click **Play together**. Playback stops at the end of the shorter video.
@@ -52,24 +52,24 @@ For a variation on **The Carpet Department**, change one detail in the scene whi
 
 Install FFmpeg locally and make sure `ffmpeg` is on your PATH. This checkout connects to CommandCenter through the ignored file `data/commandcenter.txt`, containing the absolute vault folder on one line. Remove that setting and restart to disable future exports. The vault must contain its existing AGENT-GUIDE.md.
 
-- Completed real clips get a midpoint JPEG. On startup and after completion, Video Lab exports the prompt, preview, date and playback links to **Knowledge → Creative Library**. Experiments share one note with the original blind letters. Model identities and prices stay out of the export. Preview images are copied to Obsidian. MP4s stay in the project.
+- Completed real clips get a midpoint JPEG. On startup and after completion, Video Store exports the prompt, preview, date and playback links to **Knowledge → Creative Library**. Experiments share one note with the original blind letters. Model identities and prices stay out of the export. Preview images are copied to Obsidian. MP4s stay in the project.
 - **Save reaction** appends your words to local history and the linked note. Use Experiment history or Library to search by words in your reactions or prompts. Unrevealed experiments are searchable under Experiment history. No AI services are used for this step.
 - This is a one-way export. Personal edits in Obsidian stay in Obsidian. Keep the note names and hidden identifier comments intact so new reactions find their notes. Back up both the vault and the project's data folder.
 - Comparison and playback links use the running local app. The original MP4 links use absolute paths on this Mac. Moving the checkout can break these links. The CommandCenter shortcut uses Obsidian’s vault name.
 
 ## Local vibe search
 
-Open [Library → Vibe search](http://127.0.0.1:4317/#vibes) while Video Lab is running. This direct link loads the library without checking an OpenRouter key or refreshing the generation catalog. Search is local, independent of generation credits, and available with no API key. The generation screens still use OpenRouter.
+Open [Library → Vibe search](http://127.0.0.1:4317/#vibes) while Video Store is running. This direct link loads the library without checking an OpenRouter key or refreshing the generation catalog. Search is local, independent of generation credits, and available with no API key. The generation screens still use OpenRouter.
 
 - On a fresh checkout, run `npm ci`, install FFmpeg, then run `npm run setup:vibes` once with internet access. The setup downloads pinned [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) and [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) assets (about 184 MiB) to the ignored data/models folder and verifies the ONNX checksums. Start or restart with `npm run dev`.
 - Describe a scene, texture or mood in English. Results are ranked neighbors. The closest available clip can still be unrelated. **More like this** uses only visual similarity. **Keywords** retains literal prompt and reaction matching.
 - A separate CPU worker samples 3–7 frames per completed real video. It compares visual features to your query and combines them with text similarity from prompts, experiment names, reactions and optional clip cues. It does not analyze audio or describe continuous movement. Demo footage is excluded. Blind results use letters without showing prices or generation models.
-- To add a cue in the linked Markdown note, use a line like `- [[#Clip A|Clip A]] — Reminds me of a rainy school morning`. For a standalone clip use `- [[#Clip|Clip]] — …`. Only matching lines in Video Lab's own linked notes are used. Arbitrary vault text and journal entries are outside the index. Personal reactions can also be saved directly in the app.
+- To add a cue in the linked Markdown note, use a line like `- [[#Clip A|Clip A]] — Reminds me of a rainy school morning`. For a standalone clip use `- [[#Clip|Clip]] — …`. Only matching lines in Video Store's own linked notes are used. Arbitrary vault text and journal entries are outside the index. Personal reactions can also be saved directly in the app.
 - Keep data/vibes.sqlite private. It caches vectors and fingerprints. Queries are not persisted. The cache can be regenerated from the local library by stopping the app, moving that cache file aside and restarting. No re-generation or paid calls are needed. New clips and reaction edits are indexed in the background.
 
 ## Saved prompts
 
-Every real generation stores its submitted prompt in local SQLite history, including any applied style text. After download Video Lab also writes a matching `<clip-id>.prompt.txt` beside each `<clip-id>.mp4` in `data/media/`. Missing copies are filled in at startup. Existing text files are left alone. Back up the entire `data/` directory to keep your library, settings and original inputs together.
+Every real generation stores its submitted prompt in local SQLite history, including any applied style text. After download Video Store also writes a matching `<clip-id>.prompt.txt` beside each `<clip-id>.mp4` in `data/media/`. Missing copies are filled in at startup. Existing text files are left alone. Back up the entire `data/` directory to keep your library, settings and original inputs together.
 
 In **Library**, expand **Prompt** to read it or click **Copy prompt** to copy the complete text even while collapsed. This copies only the text. For an image-based run, use **Reuse** or **Use setup** to bring along the original frame and settings. Copying never starts a generation.
 
