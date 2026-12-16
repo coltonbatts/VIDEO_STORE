@@ -119,7 +119,7 @@ type Props = {
   reload: () => Promise<unknown>;
   read: (file: Blob) => Promise<string>;
   open: (clip: Clip, reuse: boolean) => void;
-  start: Draft;
+  start: Pick<Draft, "prompt" | "image">;
   initialGroup: string;
 };
 function Results({

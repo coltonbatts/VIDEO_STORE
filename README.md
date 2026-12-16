@@ -72,3 +72,5 @@ Open [Library → Vibe search](http://127.0.0.1:4317/#vibes) while Video Lab is 
 Every real generation stores its submitted prompt in local SQLite history, including any applied style text. After download Video Lab also writes a matching `<clip-id>.prompt.txt` beside each `<clip-id>.mp4` in `data/media/`. Missing copies are filled in at startup. Existing text files are left alone. Back up the entire `data/` directory to keep your library, settings and original inputs together.
 
 In **Library**, expand **Prompt** to read it or click **Copy prompt** to copy the complete text even while collapsed. This copies only the text. For an image-based run, use **Reuse** or **Use setup** to bring along the original frame and settings. Copying never starts a generation.
+
+Choose **Try in Experiment** on a Library video to start a fresh comparison with only the saved prompt. Embedded preset wording is preserved. No starting image, model identity or source settings are copied, and the Create draft stays intact.

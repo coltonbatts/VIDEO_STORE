@@ -9,6 +9,7 @@ import {
   X,
   Layers,
   HardDrive,
+  FlaskConical,
 } from "lucide-react";
 import { matches } from "./Reaction";
 import type { Clip } from "./shared";
@@ -28,6 +29,7 @@ type Props = {
   api: (path: string, body?: object) => Promise<any>;
   load: () => Promise<void>;
   open: (c: Clip) => void;
+  tryPrompt: (prompt: string) => void;
 };
 const label = (c: Clip) =>
   c.experiment
@@ -43,12 +45,21 @@ const examples = [
   "Green fluorescent lights",
   "A strangely ordinary shopping trip",
 ];
+export function TryPrompt({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="tryPrompt" onClick={onClick}>
+      <FlaskConical />
+      Try in Experiment
+    </button>
+  );
+}
 export function Vibes({
   clips,
   favorites,
   api,
   load,
   open,
+  tryPrompt,
   extra,
   keywords = false,
 }: Props) {
@@ -257,6 +268,7 @@ export function Vibes({
                 · {new Date(c.at).toLocaleDateString()}
               </small>
               <ClipPrompt prompt={c.prompt} />
+              <TryPrompt onClick={() => tryPrompt(c.prompt)} />
               {c.reactions?.length ? (
                 <blockquote>
                   {c.reactions[c.reactions.length - 1].text}
@@ -283,7 +295,7 @@ export function Vibes({
                   </a>
                 )}
                 <button onClick={() => open(c)}>
-                  {c.experiment ? "Experiment" : "Open"}
+                  {c.experiment ? "View run" : "Open"}
                   <ArrowUpRight />
                 </button>
               </div>

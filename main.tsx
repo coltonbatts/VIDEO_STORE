@@ -1,5 +1,5 @@
 import { ClipPrompt } from "./ClipPrompt";
-import { Vibes } from "./VibeSearch";
+import { Vibes, TryPrompt } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
 import { Experiment, StyleInput, compose, carpet } from "./experiments";
@@ -279,6 +279,7 @@ function App() {
   }
   const [vibeMode, vibe] = useState(true);
 
+  const [experimentPrompt, seedExperiment] = useState<string>();
   const [target, jump] = useState("");
   useEffect(() => {
     const route = () => {
@@ -519,44 +520,60 @@ function App() {
       .find((x) => x.id === id)
       ?.name.split(": ")
       .pop() || id;
-  function grid(items: Clip[]) {
+  function tryPrompt(prompt: string) {
+    seedExperiment(prompt);
+    jump("");
+    warn("");
+    go(4);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    if (page !== 4) seedExperiment(undefined);
+  }, [page]);
+  function grid(items: Clip[], library = false) {
     return (
       <div className="grid">
         {items.map((x) => (
-          <button
-            className={"tile " + (x === c ? "selected" : "")}
-            key={x.id}
-            onClick={() => {
-              select(x.id);
-              go(0);
-              window.scrollTo(0, 0);
-            }}
-          >
-            <div>
-              {x.thumbnail ? (
-                <img loading="lazy" alt="" src={x.thumbnail} />
-              ) : x.video ? (
-                <video
-                  muted
-                  playsInline
-                  preload="metadata"
-                  src={x.video + "#t=0.1"}
-                />
-              ) : (
-                x.status
-              )}
-              <span>{x.demo ? "Demo" : x.duration + "s"}</span>
-              {favorite(x) && <Heart fill="currentColor" />}
-            </div>
-            <strong>{title(x)}</strong>
-            <small>
-              {x.at
-                ? short(x.model) +
-                  " · " +
-                  (x.cost == null ? "Held " + money(x.estimate) : money(x.cost))
-                : "Sample · 5s"}
-            </small>
-          </button>
+          <div className="clipTile" key={x.id}>
+            <button
+              className={"tile " + (x === c ? "selected" : "")}
+              onClick={() => {
+                select(x.id);
+                go(0);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <div>
+                {x.thumbnail ? (
+                  <img loading="lazy" alt="" src={x.thumbnail} />
+                ) : x.video ? (
+                  <video
+                    muted
+                    playsInline
+                    preload="metadata"
+                    src={x.video + "#t=0.1"}
+                  />
+                ) : (
+                  x.status
+                )}
+                <span>{x.demo ? "Demo" : x.duration + "s"}</span>
+                {favorite(x) && <Heart fill="currentColor" />}
+              </div>
+              <strong>{title(x)}</strong>
+              <small>
+                {x.at
+                  ? short(x.model) +
+                    " · " +
+                    (x.cost == null
+                      ? "Held " + money(x.estimate)
+                      : money(x.cost))
+                  : "Sample · 5s"}
+              </small>
+            </button>
+            {library && x.video && (
+              <TryPrompt onClick={() => tryPrompt(x.prompt)} />
+            )}
+          </div>
         ))}
       </div>
     );
@@ -996,7 +1013,11 @@ function App() {
           <Experiment
             key={target}
             initialGroup={target}
-            start={{ ...draft, prompt: finalPrompt }}
+            start={
+              experimentPrompt === undefined
+                ? { prompt: finalPrompt, image: draft.image }
+                : { prompt: experimentPrompt }
+            }
             api={api}
             models={models}
             history={history}
@@ -1094,6 +1115,7 @@ function App() {
             <Vibes
               key={String(vibeMode)}
               keywords={!vibeMode}
+              tryPrompt={tryPrompt}
               extra={(q) => {
                 const demos = clips.filter(
                   (x) => x.demo && matches(x, q) && (!favorites || favorite(x)),
@@ -1101,7 +1123,7 @@ function App() {
                 return demos.length ? (
                   <>
                     <h2 className="recent">Demo clips</h2>
-                    {grid(demos)}
+                    {grid(demos, true)}
                   </>
                 ) : null;
               }}
