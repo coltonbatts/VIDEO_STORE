@@ -1,4 +1,6 @@
 import { ClipPrompt } from "./ClipPrompt";
+import { ModelsGuide, ModelHint } from "./ModelsGuide";
+import { modelTrackRecord } from "./modelGuide";
 import { Vibes, TryPrompt } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
@@ -578,19 +580,7 @@ function App() {
       </div>
     );
   }
-  const options = models
-    .map((x) => {
-      const img =
-        filter === "Image" ||
-        (filter !== "Text" && x.required_input_modalities?.includes("image"));
-      return { x, img: !!img, p: price(x, defaults(x), img) };
-    })
-    .filter(
-      ({ x, img }) =>
-        (filter === "All" || supports(x, img)) &&
-        (x.id + x.name).toLowerCase().includes(search.toLowerCase()),
-    )
-    .sort((a, b) => (a.p ?? Infinity) - (b.p ?? Infinity));
+  const records = modelTrackRecord(history);
   const reason =
     (finalPrompt.length > 4000
       ? "Shorten the combined prompt to 4,000 characters."
@@ -812,6 +802,13 @@ function App() {
                   </select>
                   <ChevronDown />
                 </div>
+                {m && (
+                  <ModelHint
+                    model={m}
+                    imageMode={imageMode}
+                    record={records[m.id]}
+                  />
+                )}
               </div>
               <div className="settings">
                 {m &&
@@ -1033,58 +1030,17 @@ function App() {
           />
         )}
         {page === 1 && (
-          <section>
-            <div className="line">
-              <h1>Models</h1>
-              <button onClick={() => refresh().catch(report)}>
-                <RefreshCcw />
-                {fresh ? "Refresh catalog" : "Offline catalog · Retry"}
-              </button>
-            </div>
-            <p>
-              Sorted by estimated cost for the shortest clip at the lowest
-              resolution. Prices exclude optional audio.
-            </p>
-            <div className="filters">
-              <input
-                placeholder="Search models"
-                value={search}
-                onChange={(e) => find(e.target.value)}
-              />
-              {["All", "Text", "Image"].map((f) => (
-                <button
-                  key={f}
-                  className={filter === f ? "on" : ""}
-                  onClick={() => filterBy(f)}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-            {options.map(({ x, img, p }) => (
-              <div className="model" key={x.id}>
-                <div>
-                  <strong>{x.name}</strong>
-                  {Date.now() / 1000 - x.created < 30 * 86400 && <em>New</em>}
-                  <small>
-                    {x.id} · {supports(x, false) ? "Text " : ""}
-                    {supports(x, true) ? "Image " : ""}
-                    {p
-                      ? "· " +
-                        defaults(x).duration +
-                        "s at " +
-                        defaults(x).resolution
-                      : ""}
-                  </small>
-                </div>
-                <span>{p ? money(p) : "Unavailable"}</span>
-                <button disabled={!p} onClick={() => choose(x, img)}>
-                  Select
-                </button>
-              </div>
-            ))}
-            {!options.length && <p>No matching models.</p>}
-          </section>
+          <ModelsGuide
+            models={models}
+            history={history}
+            fresh={fresh}
+            filter={filter}
+            search={search}
+            onFilter={filterBy}
+            onSearch={find}
+            onRefresh={() => refresh().catch(report)}
+            onSelect={(x, img) => choose(x, img)}
+          />
         )}
         {page === 2 && (
           <Compare clips={clips.filter((x) => x.video)} initial={c} />

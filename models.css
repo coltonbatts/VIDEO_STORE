@@ -1,0 +1,449 @@
+.modelsPage {
+  display: grid;
+  gap: 18px;
+}
+.modelsIntro {
+  margin: 0;
+  max-width: 72ch;
+}
+.modelControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.modelSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  max-width: 440px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--field);
+  border: 1px solid #36373c;
+}
+.modelSearch:focus-within {
+  border-color: var(--lime);
+}
+.modelSearch svg {
+  color: var(--muted);
+}
+.modelSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  outline: none;
+  padding: 0;
+  max-width: none;
+  cursor: text;
+}
+.modelSearch button {
+  padding: 4px;
+  border: 0;
+  background: none;
+}
+.modeTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.modeTabs button,
+.sortToggle {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+.modeTabs .on,
+.sortToggle.on {
+  background: #303236;
+  color: white;
+  border-color: #46484e;
+}
+.sortToggle.on {
+  color: var(--lime);
+  border-color: #bafa7566;
+  background: #bafa7514;
+}
+.sortToggle svg {
+  width: 15px;
+  height: 15px;
+}
+.goalBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.goalPill {
+  padding: 7px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12.5px;
+  gap: 6px;
+}
+.goalPill svg {
+  width: 14px;
+  height: 14px;
+}
+.goalPill small {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.goalPill.on {
+  background: #bafa7516;
+  border-color: #bafa7566;
+  color: var(--lime);
+}
+.goalPill.on small {
+  color: var(--lime);
+}
+.modelsSummary {
+  margin-top: -4px;
+}
+.modelCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.modelCard {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  min-width: 0;
+}
+.modelHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.modelTitle {
+  min-width: 0;
+  flex: 1;
+}
+.modelNameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.modelNameRow h3 {
+  font-size: 16px;
+}
+.modelId {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.modelPriceAction {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.modelPrice {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.modelPrice strong {
+  display: block;
+  font-size: 16px;
+  color: #fff;
+}
+.modelPrice small {
+  display: block;
+  font-size: 11px;
+}
+.modelUse {
+  padding: 8px 13px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.tierPill {
+  font-size: 11px;
+  font-weight: 560;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tier-sketch {
+  color: #9be8ff;
+  border-color: #9be8ff44;
+  background: #9be8ff12;
+}
+.tier-study {
+  color: var(--lime);
+  border-color: #c0f47855;
+  background: #c0f47814;
+}
+.tier-specialist {
+  color: #f6c976;
+  border-color: #f6c97644;
+  background: #f6c97612;
+}
+.tier-hero {
+  color: #e6b8ff;
+  border-color: #e6b8ff44;
+  background: #e6b8ff12;
+}
+.tier-unavailable {
+  color: var(--muted);
+  background: #ffffff08;
+}
+.modelTagline {
+  margin: 0;
+  color: #f0f1f4;
+  font-weight: 540;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.modelBest {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b7b9c1;
+}
+.watchOut {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e8c78a;
+  background: #e8c78a10;
+  border: 1px solid #e8c78a2b;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.watchOut svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.specRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.specChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #c4c6ce;
+  background: var(--field);
+  border: 1px solid #2b2c30;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.specChip svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+.specChip.lit {
+  color: #e9f7d6;
+  border-color: #c0f47838;
+}
+.specChip.lit svg {
+  color: var(--lime);
+}
+.rates {
+  display: block;
+  font-size: 11.5px;
+  color: #9ea0aa;
+  font-variant-numeric: tabular-nums;
+}
+.modelFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #26272b;
+  flex-wrap: wrap;
+}
+.trackRecord {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--lime);
+}
+.trackRecord svg {
+  width: 13px;
+  height: 13px;
+}
+.personalNote,
+.hintNote {
+  margin: 0;
+  border-left: 2px solid var(--lime);
+  padding-left: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #dfe1e8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.noteEditor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.noteEditor input {
+  flex: 1 1 200px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--field);
+  border: 1px solid var(--lime);
+  font-size: 12.5px;
+  outline: none;
+}
+.noteSave {
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: #bafa751a;
+  border: 1px solid #bafa7555;
+  color: var(--lime);
+  font-size: 12px;
+}
+.emptyModels {
+  padding: 28px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.unavailableList {
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #151619;
+  padding: 14px 18px;
+}
+.unavailableList summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 530;
+}
+.unavailableRows {
+  display: grid;
+  margin-top: 12px;
+}
+.unavailableRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #25262a;
+}
+.unavailableRow > div {
+  min-width: 0;
+  flex: 1;
+}
+.unavailableRow small {
+  display: block;
+  margin-top: 2px;
+}
+.unavailableTag {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #c7c9d1;
+}
+.unavailableWhy {
+  color: #9c9ea8;
+  font-size: 12px;
+}
+
+/* Compact model insight card in Create sidebar */
+.modelHint {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--field);
+  border: 1px solid #2b2c31;
+  display: grid;
+  gap: 7px;
+}
+.modelHint strong {
+  font-size: 12.5px;
+  font-weight: 560;
+  color: #eef0f4;
+  line-height: 1.35;
+}
+.modelHint p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #adafb8;
+}
+.modelHint .watchOut {
+  padding: 6px 8px;
+  font-size: 11.5px;
+}
+.hintFoot {
+  padding-top: 4px;
+}
+
+/* Subtle 1-line tagline inside Experiment setup picker (never in blind Results) */
+.choiceTag {
+  display: block;
+  font-size: 11px;
+  color: #8f929c;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+@media (max-width: 960px) {
+  .modelCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .modelCard {
+    padding: 15px;
+  }
+  .modelHead {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modelPriceAction {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .modelPrice {
+    text-align: left;
+  }
+  .sortToggle {
+    width: 100%;
+  }
+  .unavailableRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

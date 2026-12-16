@@ -1,4 +1,5 @@
 import { ClipPrompt } from "./ClipPrompt";
+import { describeModel } from "./modelGuide";
 import { Reaction, matches } from "./Reaction";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -590,6 +591,7 @@ export function Experiment({
           </div>
           <div className="rows">
             {rows.map(({ m, d, cost, selected }) => {
+              const info = describeModel(m, !!image);
               const update = (v: Partial<Draft>) =>
                 change({ ...settings, [m.id]: { ...settings[m.id], ...v } });
               return (
@@ -611,7 +613,14 @@ export function Experiment({
                     />
                     <span>
                       {m.name.split(": ").pop()}
-                      <small>{m.id.split("/")[0]}</small>
+                      <small>
+                        {info.provider} · {info.durationsLabel}
+                        {info.hasAudio ? " · Audio" : " · Silent"}
+                        {info.has43 ? " · 4:3" : ""}
+                      </small>
+                      {info.profile && (
+                        <span className="choiceTag">{info.tagline}</span>
+                      )}
                     </span>
                   </label>
                   <select
