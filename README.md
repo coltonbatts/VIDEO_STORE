@@ -47,3 +47,12 @@ Without a key the app uses the public video catalog and four bundled five-second
 Under **Experiment → Experiment history**, click **Use setup** beside a run. It loads a new draft with the exact combined prompt (including any original preset wording), starting image, model selection, durations, resolutions and aspect ratio. The original results and blind labels stay intact. Review recalculates current prices. Loading the setup costs nothing.
 
 For a variation on **The Carpet Department**, change one detail in the scene while keeping the camera, models and clip settings fixed. Watch both versions before revealing. You can favorite both if each does something interesting.
+
+## Creative Library
+
+Install FFmpeg locally and make sure `ffmpeg` is on your PATH. This checkout connects to CommandCenter through the ignored file `data/commandcenter.txt`, containing the absolute vault folder on one line. Remove that setting and restart to disable future exports. The vault must contain its existing AGENT-GUIDE.md.
+
+- Completed real clips get a midpoint JPEG. On startup and after completion, Video Lab exports the prompt, preview, date and playback links to **Knowledge → Creative Library**. Experiments share one note with the original blind letters. Model identities and prices stay out of the export. Preview images are copied to Obsidian. MP4s stay in the project.
+- **Save reaction** appends your words to local history and the linked note. Use Experiment history or Library to search by words in your reactions or prompts. Unrevealed experiments are searchable under Experiment history. No AI services are used for this step.
+- This is a one-way export. Personal edits in Obsidian stay in Obsidian. Keep the note names and hidden identifier comments intact so new reactions find their notes. Back up both the vault and the project's data folder.
+- Comparison and playback links use the running local app. The original MP4 links use absolute paths on this Mac. Moving the checkout can break these links. The CommandCenter shortcut uses Obsidian’s vault name.

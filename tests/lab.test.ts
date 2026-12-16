@@ -251,3 +251,19 @@ test("batch budget, price drift, duplicate models, and remaining funds checked b
   await assert.rejects(lab.submit(again.token));
   assert.equal(state.posts.length, 0);
 });
+test("personal reactions preserve exact words across restarts without provider calls", async (t) => {
+  const { lab, state, restart } = suite(t);
+  const id = await lab.submit((await lab.quote(draft)).token);
+  assert.throws(() => lab.react(id, "too early"));
+  await lab.tick();
+  assert.throws(() => lab.react(id, "  "));
+  lab.react(id, "Strangely familiar.\nLike a home movie.");
+  lab.react(id, "I keep noticing the light.");
+  assert.deepEqual(
+    restart()
+      .history()[0]
+      .reactions?.map((r) => r.text),
+    ["Strangely familiar.\nLike a home movie.", "I keep noticing the light."],
+  );
+  assert.equal(state.posts.length, 1);
+});

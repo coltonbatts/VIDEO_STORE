@@ -1,3 +1,4 @@
+import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
 import { Experiment, StyleInput, compose, carpet } from "./experiments";
 import { FlaskConical } from "lucide-react";
@@ -274,6 +275,25 @@ function App() {
     apply("");
     reset((n) => n + 1);
   }
+  const [query, searchClips] = useState("");
+  const [target, jump] = useState("");
+  useEffect(() => {
+    const route = () => {
+      const [kind, id] = location.hash.slice(1).split("/");
+      if (!id) return;
+      if (kind === "experiment") {
+        jump(id);
+        go(4);
+      }
+      if (kind === "clip") {
+        select(id);
+        go(0);
+      }
+    };
+    route();
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, []);
   const [actual, changeActual] = useState("");
   const [page, go] = useState(0),
     [models, list] = useState<Model[]>([]),
@@ -327,7 +347,13 @@ function App() {
     Promise.all([load(), funds(), refresh()]).catch(report);
   }, []);
   useEffect(() => {
-    if (!history.some((x) => ["submitting", "pending"].includes(x.status)))
+    if (
+      !history.some(
+        (x) =>
+          ["submitting", "pending"].includes(x.status) ||
+          (!x.demo && x.video && !x.thumbnail && !x.syncError),
+      )
+    )
       return;
     const id = setTimeout(
       () => Promise.all([load(), funds()]).catch(report),
@@ -466,7 +492,9 @@ function App() {
             }}
           >
             <div>
-              {x.video ? (
+              {x.thumbnail ? (
+                <img loading="lazy" alt="" src={x.thumbnail} />
+              ) : x.video ? (
                 <video
                   muted
                   playsInline
@@ -540,6 +568,9 @@ function App() {
                   key={x}
                   className={page === i ? "active" : ""}
                   onClick={() => {
+                    jump("");
+                    if (location.hash)
+                      window.history.replaceState(null, "", location.pathname);
                     go(i);
                     filterBy("All");
                     find("");
@@ -887,6 +918,12 @@ function App() {
                     </button>
                   )}
               </div>
+              <Reaction
+                key={c.id}
+                clip={c}
+                label="selected clip"
+                refresh={load}
+              />
               <div className="line recent">
                 <h2>Recent clips</h2>
                 <button
@@ -906,6 +943,8 @@ function App() {
         )}
         {page === 4 && (
           <Experiment
+            key={target}
+            initialGroup={target}
             start={{ ...draft, prompt: finalPrompt }}
             api={api}
             models={models}
@@ -993,7 +1032,19 @@ function App() {
             {favorites && !clips.some(favorite) && (
               <p>Favorite a clip in Preview to save it here.</p>
             )}
-            {grid(clips.filter((x) => !favorites || favorite(x)))}
+            <input
+              className="memorySearch"
+              type="search"
+              placeholder="Search reactions or prompts"
+              aria-label="Search clips"
+              value={query}
+              onChange={(e) => searchClips(e.target.value)}
+            />
+            {grid(
+              clips.filter(
+                (x) => (!favorites || favorite(x)) && matches(x, query),
+              ),
+            )}
           </section>
         )}
       </main>

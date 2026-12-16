@@ -1,9 +1,20 @@
 import express from "express";
-import { existsSync } from "node:fs";
+import { createMemory } from "./memory.ts";
+import { existsSync, readFileSync } from "node:fs";
 import { createLab } from "./lab.ts";
 if (existsSync(".env")) process.loadEnvFile();
 const key = process.env.VIDEO_LAB_KEY?.trim() || "";
 const lab = createLab("data", key);
+const memory = createMemory(
+  "data",
+  existsSync("data/commandcenter.txt")
+    ? readFileSync("data/commandcenter.txt", "utf8").trim()
+    : undefined,
+);
+async function syncHistory() {
+  for (const c of lab.history().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)))
+    await memory.ensure(c);
+}
 const app = express();
 const port = 4317,
   host = "127.0.0.1:" + port;
@@ -25,7 +36,9 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "12mb" }));
 app.get("/api/models", async (_, res) => res.json(await lab.refresh()));
-app.get("/api/history", (_, res) => res.json(lab.history()));
+app.get("/api/history", (_, res) =>
+  res.json(lab.history().map((c) => ({ ...c, ...memory.info(c.id) }))),
+);
 app.get("/api/budget", async (_, res) => {
   try {
     res.json(await lab.balance());
@@ -44,6 +57,11 @@ app.post("/api/quote", async (req, res) => res.json(await lab.quote(req.body)));
 app.post("/api/submit", async (req, res) =>
   res.json(await lab.submit(req.body.token)),
 );
+app.post("/api/reaction", async (req, res) => {
+  const c = lab.react(req.body.id, req.body.text);
+  await memory.ensure(c);
+  res.json(memory.info(c.id));
+});
 app.post("/api/favorite", (req, res) => {
   lab.favorite(req.body.id, !!req.body.favorite);
   res.json(true);
@@ -54,6 +72,7 @@ app.post("/api/settle", (req, res) => {
 });
 app.post("/api/retry", async (req, res) => {
   await lab.retry(req.body.id);
+  await syncHistory();
   res.json(true);
 });
 app.use("/media", express.static("data/media"));
@@ -68,6 +87,10 @@ app.use(((err, req, res, next) =>
 app.listen(port, "127.0.0.1", (error) => {
   if (error) throw error;
   console.log("Video Lab http://" + host);
-  void lab.tick();
-  setInterval(() => void lab.tick(), 5000);
+  async function poll() {
+    await lab.tick();
+    await syncHistory();
+  }
+  void poll();
+  setInterval(() => void poll(), 5000);
 });

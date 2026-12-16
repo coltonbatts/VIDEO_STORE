@@ -320,6 +320,25 @@ export function createLab(dir: string, key: string, request = fetch) {
       throw Error("Cannot retry download.");
     await poll(j);
   }
+  function react(id: string, text: string) {
+    const j = all().find((x) => x.id === id);
+    if (
+      !j?.video ||
+      j.demo ||
+      typeof text !== "string" ||
+      !text.trim() ||
+      text.length > 4000
+    )
+      throw Error(
+        "Write a reaction of up to 4,000 characters for a saved clip.",
+      );
+    const reactions = [
+      ...(j.reactions ?? []),
+      { id: randomUUID(), at: Date.now(), text },
+    ];
+    update(id, { reactions });
+    return { ...j, reactions };
+  }
   function settle(id: string, cost: number) {
     const j = all().find((j) => j.id === id);
     if (
@@ -349,6 +368,7 @@ export function createLab(dir: string, key: string, request = fetch) {
     retry,
     refresh,
     settle,
+    react,
     history: () => all().map(({ poll, ...clip }) => clip),
     favorite: (id: string, favorite: boolean) => update(id, { favorite }),
     close: () => db.close(),

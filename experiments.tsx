@@ -1,3 +1,4 @@
+import { Reaction, matches } from "./Reaction";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -118,6 +119,7 @@ type Props = {
   read: (file: Blob) => Promise<string>;
   open: (clip: Clip, reuse: boolean) => void;
   start: Draft;
+  initialGroup: string;
 };
 function Results({
   items,
@@ -233,6 +235,7 @@ function Results({
                   controls
                   muted
                   playsInline
+                  poster={c.thumbnail}
                   src={c.video}
                   onEnded={stop}
                 />
@@ -246,6 +249,7 @@ function Results({
                   )}
                 </div>
               )}
+              <Reaction clip={c} label={label} refresh={reload} />
               {!blind && (
                 <>
                   <div className="line">
@@ -289,6 +293,7 @@ export function Experiment({
   read,
   open,
   start,
+  initialGroup,
 }: Props) {
   const [name, setName] = useState(""),
     [prompt, text] = useState(start.prompt),
@@ -304,7 +309,8 @@ export function Experiment({
     [ratio, aspect] = useState("16:9"),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
-    [active, view] = useState(""),
+    [active, view] = useState(initialGroup),
+    [query, search] = useState(""),
     [quote, review] = useState<{
       token: string;
       estimate: number;
@@ -462,7 +468,11 @@ export function Experiment({
         api={api}
         reload={reload}
         open={open}
-        back={() => view("")}
+        back={() => {
+          view("");
+          if (location.hash)
+            window.history.replaceState(null, "", location.pathname);
+        }}
       />
     );
   return (
@@ -653,9 +663,20 @@ export function Experiment({
           until you reveal them.
         </p>
       )}
+      {groups.length > 0 && (
+        <input
+          className="memorySearch"
+          type="search"
+          aria-label="Search experiments"
+          placeholder="Search reactions, names or prompts"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      )}
       {groups.map((id) => {
         const group = history.filter((c) => c.experiment === id),
           x = group[0];
+        if (!group.some((c) => matches(c, query))) return null;
         return (
           <div className="historyEntry" key={id}>
             <button className="past" onClick={() => view(id)}>

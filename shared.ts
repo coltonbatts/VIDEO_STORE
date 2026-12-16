@@ -28,6 +28,10 @@ export type Clip = Draft & {
   cost?: number;
   status: string;
   favorite?: boolean;
+  reactions?: { id: string; at: number; text: string }[];
+  thumbnail?: string;
+  noteUrl?: string;
+  syncError?: string;
   video?: string;
   note?: string;
   experiment?: string;
