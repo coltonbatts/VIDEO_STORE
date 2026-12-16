@@ -15,7 +15,12 @@ export function frame(value: string) {
     throw Error("Choose an image up to 8 MB.");
   return { ext: match[1], bytes };
 }
-export function createLab(dir: string, key: string, request = fetch) {
+export function createLab(
+  dir: string,
+  key: string,
+  request = fetch,
+  onVideoSaved?: () => void,
+) {
   mkdirSync(dir + "/media", { recursive: true });
   const db = new DatabaseSync(dir + "/history.sqlite");
   db.exec("CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, body TEXT)");
@@ -210,6 +215,7 @@ export function createLab(dir: string, key: string, request = fetch) {
         video: "/samples/" + ((all().length + 1) % 4) + ".mp4",
         cost: 0,
       });
+      onVideoSaved?.();
       return id;
     }
     save(job);
@@ -300,6 +306,7 @@ export function createLab(dir: string, key: string, request = fetch) {
           }
         }
         update(j.id, fields);
+        if (fields.video) onVideoSaved?.();
       } else update(j.id, { status: "pending", note: undefined });
     } catch {
       update(j.id, { note: "Could not check status. Will retry." });

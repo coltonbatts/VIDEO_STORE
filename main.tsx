@@ -342,7 +342,12 @@ function App() {
     m = models.find((x) => x.id === draft.model);
   const cost = m ? price(m, draft, imageMode) : null;
   const patch = (v: Partial<Draft>) => edit({ ...draft, ...v });
-  const load = () => api("history").then(save);
+  const loadSequence = useRef(0);
+  const load = async () => {
+    const seq = ++loadSequence.current;
+    const rows: Clip[] = await api("history");
+    if (seq === loadSequence.current) save(rows);
+  };
   const funds = () => api("budget").then(setBudget);
   const refresh = () =>
     api("models").then((r) => {
@@ -351,6 +356,30 @@ function App() {
     });
   const report = (e: unknown) =>
     warn(e instanceof Error ? e.message : String(e));
+  useEffect(() => {
+    if (page !== 3) return;
+    const stream = new EventSource("/api/library-events");
+    let retry: number | undefined;
+    function catchUp() {
+      window.clearTimeout(retry);
+      load().catch(() => {
+        if (stream.readyState !== EventSource.CLOSED)
+          retry = window.setTimeout(catchUp, 3000);
+      });
+    }
+    // Opening the stream again also covers clips saved during a disconnect.
+    stream.onopen = catchUp;
+    stream.onmessage = catchUp;
+    function visible() {
+      if (!document.hidden) catchUp();
+    }
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      stream.close();
+      window.clearTimeout(retry);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [page]);
   useEffect(() => {
     load().catch(report);
   }, []);

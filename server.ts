@@ -5,7 +5,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { createLab } from "./lab.ts";
 if (existsSync(".env")) process.loadEnvFile();
 const key = process.env.VIDEO_LAB_KEY?.trim() || "";
-const lab = createLab("data", key);
+const libraries = new Set<express.Response>();
+const lab = createLab("data", key, fetch, () => {
+  for (const res of libraries) if (!res.destroyed) res.write("data: saved\n\n");
+});
 const memory = createMemory(
   "data",
   existsSync("data/commandcenter.txt")
@@ -43,6 +46,16 @@ app.post("/api/vibes", async (req, res) =>
   res.json(await vibes.search(lab.history(), req.body)),
 );
 app.get("/api/models", async (_, res) => res.json(await lab.refresh()));
+app.get("/api/library-events", (_, res) => {
+  res.set("Content-Type", "text/event-stream");
+  res.write("retry: 2000\n\n");
+  libraries.add(res);
+  const heartbeat = setInterval(() => res.write(": keepalive\n\n"), 25000);
+  res.on("close", () => {
+    clearInterval(heartbeat);
+    libraries.delete(res);
+  });
+});
 app.get("/api/history", (_, res) =>
   res.json(lab.history().map((c) => ({ ...c, ...memory.info(c.id) }))),
 );

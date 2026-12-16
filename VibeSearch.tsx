@@ -86,7 +86,7 @@ export function Vibes({
   }, [clips]);
   useEffect(() => {
     let active = true;
-    results(undefined);
+    // Keep existing players mounted while the index refreshes the same query.
     wait(false);
     if (keywords || (!q && !similar) || !status?.ready) return;
     wait(true);
@@ -267,6 +267,7 @@ export function Vibes({
                   <button
                     onClick={() => {
                       text("");
+                      results(undefined);
                       reference(c.id);
                       window.scrollTo(0, 0);
                     }}

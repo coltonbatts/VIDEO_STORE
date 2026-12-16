@@ -48,6 +48,7 @@ function suite(t: import("node:test").TestContext) {
   const dir = mkdtempSync(tmpdir() + "/videolab-");
   const state = {
     posts: [] as any[],
+    notifications: 0,
     remaining: 20,
     broken: false,
     unknown: false,
@@ -87,7 +88,8 @@ function suite(t: import("node:test").TestContext) {
       status: state.broken ? 503 : 200,
     });
   };
-  const open = () => createLab(dir, "mock", remote);
+  const open = () =>
+    createLab(dir, "mock", remote, () => state.notifications++);
   let lab = open();
   t.after(() => {
     lab.close();
@@ -266,4 +268,25 @@ test("personal reactions preserve exact words across restarts without provider c
     ["Strangely familiar.\nLike a home movie.", "I keep noticing the light."],
   );
   assert.equal(state.posts.length, 1);
+});
+
+test("Library notifications follow durable downloads, including retries, exactly once", async (t) => {
+  const { state, lab, restart } = suite(t);
+  state.status = "pending";
+  const id = await lab.submit((await lab.quote(draft)).token);
+  await lab.tick();
+  assert.equal(state.notifications, 0);
+  state.status = "completed";
+  state.broken = true;
+  await lab.tick();
+  assert.equal(state.notifications, 0);
+  state.broken = false;
+  await lab.retry(id);
+  assert.equal(state.notifications, 1);
+  const resumed = restart();
+  await resumed.tick();
+  assert.equal(state.notifications, 1);
+  await resumed.submit((await resumed.quote(draft)).token);
+  await Promise.all([resumed.tick(), resumed.tick()]);
+  assert.equal(state.notifications, 2);
 });
