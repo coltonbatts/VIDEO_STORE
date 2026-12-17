@@ -234,41 +234,6 @@
     height: 32vh;
   }
 }
-.titleEdit {
-  padding: 16px;
-  background: var(--field);
-  border-radius: 6px;
-}
-.titleEdit fieldset {
-  border: 0;
-  margin: 14px 0;
-  padding: 0;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.titleEdit label {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-.titleEdit label:first-child {
-  flex: 1 1 190px;
-}
-.titleEdit input,
-.titleEdit select {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  height: 40px;
-  min-width: 0;
-  width: 100%;
-  padding: 8px;
-}
-.titleEdit input[type="number"] {
-  width: 80px;
-}
 .viewer [role="alert"] {
   color: #973e22;
 }

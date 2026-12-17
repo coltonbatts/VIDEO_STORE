@@ -1,0 +1,271 @@
+@font-face {
+  font-family: PixelSquare;
+  src: url("/api/archive/titles/font/Square");
+}
+@font-face {
+  font-family: PixelLine;
+  src: url("/api/archive/titles/font/Line");
+}
+dialog.studio {
+  --edge: #3b3b38;
+  --accent: #d3ed92;
+  background: #1d1e1c;
+  color: #f6f4eb;
+  color-scheme: dark;
+  border: 1px solid var(--edge);
+  padding: 0;
+  width: min(1510px, 97vw);
+  max-width: 99vw;
+  height: min(960px, 95dvh);
+  max-height: 98dvh;
+  overflow: auto;
+  accent-color: var(--accent);
+  font-size: 13px;
+}
+.studio::backdrop {
+  background: #000c;
+}
+.studioTop,
+.scope,
+.transport,
+.studio .color {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.studioTop {
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.studioTop strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.studio small,
+.studio output {
+  font-size: 12px;
+  color: #b9bcb2;
+}
+.studio button {
+  color: #ebece5;
+  min-height: 32px;
+}
+.studio button:hover,
+.studio button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.studio button.publish {
+  background: var(--accent);
+  color: #202a11;
+  padding: 10px 16px;
+  border-radius: 5px;
+  font-weight: 650;
+}
+.studioBody {
+  display: grid;
+  height: calc(100% - 64px);
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+.monitor {
+  background: #111210;
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr) 54px 46px 36px;
+  padding: 0 22px 10px;
+  min-width: 0;
+}
+.scope,
+.transport {
+  justify-content: space-between;
+}
+.transport output,
+.adjust output,
+.timeline,
+.color {
+  font-family: monospace;
+}
+.screen {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  grid-template-columns: 100%;
+  background: #080908;
+  overflow: hidden;
+}
+.film {
+  position: relative;
+}
+.studio .film video,
+.film canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  cursor: pointer;
+}
+.film canvas,
+.guide {
+  pointer-events: none;
+}
+.guide,
+.guide:after {
+  position: absolute;
+  inset: 5%;
+  border: 1px solid #fff7;
+  box-shadow: 0 0 1px #0008;
+}
+.guide:after {
+  content: "";
+  inset: 5.55556%;
+  border-style: dashed;
+}
+.timeline {
+  position: relative;
+  background: #292a27;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.timeline div {
+  position: absolute;
+  inset: 3px auto;
+  border-radius: 3px;
+  padding: 7px;
+  color: #13180d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .timeline input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  cursor: ew-resize;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.timeline input::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  height: 36px;
+  width: 3px;
+  box-shadow: 0 0 4px #000;
+}
+.inspector {
+  border: 0;
+  border-left: 1px solid var(--edge);
+  padding: 20px;
+  overflow: auto;
+  min-width: 0;
+  margin: 0;
+}
+.inspector label {
+  display: grid;
+  gap: 7px;
+  color: #d3d4cb;
+  min-width: 0;
+  font-size: 12px;
+}
+.inspector h3 {
+  border-top: 1px solid var(--edge);
+  margin: 18px 0 12px;
+  padding-top: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  color: #aeafa6;
+}
+.studio .inspector select,
+.inspector input[type="text"],
+.inspector input[type="number"] {
+  background: #121311;
+  border: 1px solid #41423e;
+  border-radius: 4px;
+  color: white;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.inspector input[type="text"] {
+  font-size: 16px;
+  height: 42px;
+}
+.looks,
+.pair,
+.timings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.looks button {
+  background: #121311;
+  border-radius: 4px;
+  border: 1px solid #383a34;
+  height: 44px;
+  font-size: 16px;
+}
+.looks button:hover {
+  border-color: var(--accent);
+}
+.studio .adjust {
+  grid-template-columns: 62px 1fr 44px;
+  margin: 13px 0;
+}
+.adjust input {
+  min-width: 0;
+  width: 100%;
+}
+.adjust output {
+  text-align: right;
+}
+.studio .color {
+  gap: 6px;
+  justify-content: center;
+}
+.studio input[type="color"] {
+  width: 34px;
+  height: 31px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.timings {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 850px) {
+  .studioBody {
+    display: block;
+    height: auto;
+  }
+  .monitor {
+    height: 60dvh;
+    min-height: 390px;
+    padding: 0 12px 8px;
+  }
+  .studioTop small,
+  .studioTop > svg {
+    display: none;
+  }
+  .studioTop {
+    gap: 5px;
+    padding: 0 10px;
+  }
+  .studioTop strong {
+    font-size: 14px;
+  }
+  .studio button.publish {
+    padding: 8px;
+  }
+  .inspector {
+    overflow: visible;
+  }
+}

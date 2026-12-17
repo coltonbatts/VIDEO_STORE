@@ -101,8 +101,28 @@ Download your stills and import them in Store. Open an image, choose **Midjourne
 
 Drop downloaded variations into the open image viewer or choose **Import variations**. Existing duplicates keep their current links. To connect an existing still, open it and set **Variation of**. Choose **Standalone image** to detach. Click the lineage thumbnails to follow ancestors, siblings, variations and generated takes. Each reference keeps independent metadata. No Midjourney connection or automated generation is involved.
 
-## Animated titles
+## Titles Studio
 
-Open a generated or imported video in Store and choose **Add titles**. Enter one line (up to 60 characters), choose Geist Pixel Line or Square and center or lower-third placement, then set in and out times in seconds. Allow at least 0.4 seconds. **Render preview** runs the local renderer. Check the fade and framing, especially for long text. **Save to Store** registers the exact preview as a new MP4 under **Finished renders**. **Edit titles** starts a new version from clean footage. The lineage strip opens the footage and prior versions. Only saved versions retain settings.
+Open a generated or imported video in Store and choose **Add titles**. Enter one line (up to 60 characters), choose Feature, Editorial, Festival, Documentary, Archive or Night shift, then adjust the typeface, color, shadow, alignment and vertical placement. Size and vertical position use a percentage of frame height. Tracking is a percentage of font size. Long lines automatically shrink to fit. Set in, out and independent fade times in seconds. Zero fade makes a hard cut. Allow at least 0.4 seconds. **Render preview** runs the local renderer. Check the fade and framing, especially for long text. **Save to Store** registers the exact preview as a new MP4 under **Finished renders**. **Edit titles** starts a new version from clean footage. The lineage strip opens the footage and prior versions. Only saved versions retain settings.
+
+Scrub the title strip or click the monitor to play. Toggle the 5% action and 10% title guides with **Safe areas**. Guides never export. Live timing approximates the rendered frames. Use Chrome on macOS for the tested fonts and tracking. Geist Pixel Line and Square use the local fonts under ~/.vcr/VCR/assets/fonts/geist_pixel.
 
 Requires VCR with its Geist Pixel bundle, FFmpeg with libx264 and FFprobe. Set VCR_BIN to an absolute executable path to override ~/.local/bin/vcr or PATH. Tested with VCR 0.1.2. Use unrotated SDR, even dimensions up to 2,073,600 pixels, 12–60 fps and at most 30 seconds. Prefer constant frame rates. AAC-only audio streams are copied. Other audio configurations are encoded to AAC. Silent clips stay silent. Preview tokens last 30 minutes or until restart. One render runs at a time. The integration test runs when VCR_BIN is set or the default local binary exists.
+
+## Phase 4 checkpoint on another Mac
+
+Use Node 22.22.2, npm, Git and FFmpeg with FFprobe on PATH. Install VCR separately for title renders (see Titles Studio below). For the exact checkpoint and a new branch for your work, run
+
+```sh
+git clone https://github.com/coltonbatts/VIDEO_STORE.git
+cd VIDEO_STORE
+git switch -c work/titles checkpoint-phase-4
+npm ci
+npm run build
+npm test
+npm run dev
+```
+
+For ongoing development, branch from the latest master instead. Use distinct branch names for parallel changes. Push commits before switching machines.
+
+Git carries code and bundled samples. For your private library, stop the app on both machines and privately copy the entire data directory into a fresh checkout before starting it. Review data/commandcenter.txt for machine-specific paths. Configure .env separately. Keep a backup and one active library writer. Independent SQLite libraries do not merge through Git. Never commit your library or API key.

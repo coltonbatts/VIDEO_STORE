@@ -1,3 +1,4 @@
+import { validateType, type Typography } from "./typography.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { Router } from "express";
 import { execFile } from "node:child_process";
@@ -17,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 
 export type Treatment = {
+  typography?: Typography;
   text: string;
   style: "Line" | "Square";
   position: "Center" | "Lower third";
@@ -85,6 +87,35 @@ export function composition(
   const frames = Math.round((end - start) * fps),
     last = frames - 1,
     fade = Math.max(1, Math.min(Math.round(fps * 0.4), Math.floor(last / 3)));
+  if (t.typography) {
+    const p = t.typography;
+    validateType(p);
+    if (p.fadeIn + p.fadeOut > end - start + 0.00001)
+      throw Error("Fades must fit inside the title duration.");
+    const first = Math.min(last, Math.round(fps * p.fadeIn)),
+      tail = Math.min(last - first, Math.round(fps * p.fadeOut));
+    const opacity = [
+      first ? `smoothstep(0, ${first}, t)` : "1",
+      tail ? `(1 - smoothstep(${last - tail}, ${last}, t))` : "1",
+    ].join(" * ");
+    return {
+      version: 1,
+      environment: {
+        resolution: { width: w, height: h },
+        fps: Math.round(fps),
+        duration: { frames },
+      },
+      layers: [
+        {
+          id: "lettering",
+          anchor: "center",
+          position: [w / 2, h / 2],
+          opacity,
+          image: { path: "lettering.png" },
+        },
+      ],
+    };
+  }
   const lower = position === "Lower third";
   const size = Math.min(
     h * (lower ? 0.068 : 0.105),
@@ -133,6 +164,18 @@ export function installTitles(router: Router, db: DatabaseSync, root: string) {
   db.exec(
     `CREATE TABLE IF NOT EXISTS titles(asset TEXT PRIMARY KEY REFERENCES imports(id),source TEXT NOT NULL,previous TEXT REFERENCES titles(asset),settings TEXT NOT NULL,manifest TEXT NOT NULL,metadata TEXT NOT NULL)`,
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS title_plates(asset TEXT PRIMARY KEY REFERENCES titles(asset),png BLOB NOT NULL)",
+  );
+  for (const face of ["Line", "Square"]) {
+    const file = join(
+      homedir(),
+      ".vcr/VCR/assets/fonts/geist_pixel/GeistPixel-" + face + ".ttf",
+    );
+    router.get("/titles/font/" + face, (_, res) =>
+      res.sendFile(file, { dotfiles: "allow" }),
+    );
+  }
   const cache = resolve(root, "title-cache"),
     renders = resolve(root, "renders");
   for (const d of [cache, renders]) mkdirSync(d, { recursive: true });
@@ -216,13 +259,33 @@ export function installTitles(router: Router, db: DatabaseSync, root: string) {
           "Use an unrotated SDR clip up to 30 seconds, 2.07 MP, even dimensions and 12–60 fps.",
         );
       const spec = composition(settings, w, h, fps, duration);
+      if (settings.typography) {
+        const png = String(req.body.plate ?? "");
+        if (!png.startsWith("data:image/png;base64,"))
+          throw Error("Missing title artwork.");
+        const bytes = Buffer.from(png.slice(22), "base64");
+        if (
+          bytes.length < 33 ||
+          bytes.length > 8388608 ||
+          bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
+          bytes.readUInt32BE(16) !== w ||
+          bytes.readUInt32BE(20) !== h ||
+          bytes[25] !== 6
+        )
+          throw Error(
+            "Expected a transparent PNG matching the original film dimensions.",
+          );
+        await writeFile(join(folder, "lettering.png"), bytes);
+      }
+      const flags = settings.typography ? ["--allow-raw-path-sources"] : [];
       const manifest = JSON.stringify(spec);
       await writeFile(join(folder, "title.vcr"), manifest);
-      await call(vcr, "check", "title.vcr", "--quiet");
+      await call(vcr, "check", "./title.vcr", "--quiet", ...flags);
       await call(
         vcr,
         "render",
-        "title.vcr",
+        "./title.vcr",
+        ...flags,
         "--backend",
         "software",
         "--quiet",
@@ -336,6 +399,9 @@ export function installTitles(router: Router, db: DatabaseSync, root: string) {
       target = join(renders, id + ".mp4"),
       poster = resolve(root, "posters", id + ".jpg");
     try {
+      const plate = p.settings.typography
+        ? await readFile(join(p.folder, "lettering.png"))
+        : null;
       await link(join(p.folder, "finished.mp4"), target);
       try {
         await link(join(p.folder, "poster.jpg"), poster);
@@ -352,6 +418,8 @@ export function installTitles(router: Router, db: DatabaseSync, root: string) {
             p.manifest,
             p.metadata,
           );
+          if (plate)
+            db.prepare("INSERT INTO title_plates VALUES(?,?)").run(id, plate);
           db.exec("COMMIT");
         } catch (e) {
           if (db.isTransaction) db.exec("ROLLBACK");

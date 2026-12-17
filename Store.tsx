@@ -490,6 +490,10 @@ export function Store({
                   <TitleEditor
                     key={active.id}
                     id={active.id}
+                    original={
+                      assets.find((a) => a.id === title?.source)?.src ??
+                      active.src
+                    }
                     src={active.src}
                     duration={c?.duration ?? active.file?.duration ?? 0}
                     initial={title ? JSON.parse(title.settings) : undefined}

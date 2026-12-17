@@ -1,3 +1,4 @@
+import { presets } from "../typography.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -92,11 +93,29 @@ test(
       if (!r.ok) throw Error(await r.text());
       return r.json();
     }
+    const plate = ff(
+      "-f",
+      "lavfi",
+      "-i",
+      "color=white:s=640x360,format=rgba",
+      "-frames:v",
+      "1",
+      "-c:v",
+      "png",
+      "-f",
+      "image2pipe",
+      "-",
+    );
     let id = "original";
     for (const text of [settings.text, "Version two"]) {
       const { token } = await post("preview", {
         id,
-        settings: { ...settings, text },
+        ...(id === "original"
+          ? { settings }
+          : {
+              settings: { ...settings, text, typography: presets.Editorial },
+              plate: "data:image/png;base64," + plate.toString("base64"),
+            }),
       });
       const preview = await fetch(url + "preview/" + token);
       const bytes = Buffer.from(await preview.arrayBuffer());
@@ -107,6 +126,15 @@ test(
       assert.equal(row.source, "original");
       assert.equal(row.previous, id === "original" ? null : id);
       assert.equal(JSON.parse(String(row.settings)).text, text);
+      if (id !== "original")
+        assert.deepEqual(
+          Buffer.from(
+            db
+              .prepare("SELECT png FROM title_plates WHERE asset=?")
+              .get(result.id)!.png as Uint8Array,
+          ),
+          plate,
+        );
       id = result.id;
       const output = join(root, "renders", id + ".mp4");
       assert.deepEqual(readFileSync(output), bytes);
@@ -133,3 +161,35 @@ test(
     assert.deepEqual(readFileSync(src), original);
   },
 );
+
+test("studio validates typography and keeps guides out of the manifest", () => {
+  for (const typography of Object.values(presets)) {
+    const spec = composition(
+      { ...settings, end: 2, typography },
+      640,
+      360,
+      24,
+      2,
+    );
+    assert.equal(spec.layers.length, 1);
+    assert.equal(spec.layers[0].id, "lettering");
+  }
+  for (const patch of [
+    { color: "red" },
+    { tracking: 41 },
+    { fadeIn: -1 },
+    { fadeOut: 2 },
+    { size: 21 },
+    { y: 0 },
+  ]) {
+    assert.throws(() =>
+      composition(
+        { ...settings, typography: { ...presets.Feature, ...patch } },
+        640,
+        360,
+        24,
+        1,
+      ),
+    );
+  }
+});
