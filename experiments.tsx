@@ -1,3 +1,4 @@
+import { townSetup, styleName, townStyle } from "./town.ts";
 import { ClipPrompt } from "./ClipPrompt";
 import { describeModel } from "./modelGuide";
 import { Reaction, matches } from "./Reaction";
@@ -36,6 +37,7 @@ import "./experiments.css";
 export const carpet =
   "Handheld consumer camcorder footage from 2004. Inside a fluorescent-lit suburban department store, several middle-aged customers are patiently waiting in line to have their shadows measured. An employee in a burgundy polo shirt kneels on the carpet with a yellow measuring tape. Everyone behaves as though this is an entirely routine service. The camera operator slowly zooms in from behind a clothing rack. Slight autofocus hunting, natural exposure fluctuations, ordinary retail atmosphere. No dramatic lighting or cinematic composition.";
 const presets: Record<string, string> = {
+  [styleName]: townStyle,
   "Surreal Realism":
     "Keep the impossible detail physically present, with convincing weight, shadows and reflections. Everyone treats it as routine. Natural light, unremarkable framing, no visual effects flourishes.",
   "Found Footage":
@@ -120,7 +122,9 @@ type Props = {
   reload: () => Promise<unknown>;
   read: (file: Blob) => Promise<string>;
   open: (clip: Clip, reuse: boolean) => void;
-  start: Pick<Draft, "prompt" | "image">;
+  start: Pick<Draft, "prompt" | "image"> & {
+    town?: { title: string; style: string };
+  };
   initialGroup: string;
 };
 function Results({
@@ -299,17 +303,31 @@ export function Experiment({
   start,
   initialGroup,
 }: Props) {
-  const [name, setName] = useState(""),
+  const batch = start.town ? townSetup(models, true) : undefined;
+  const [name, setName] = useState(start.town?.title ?? ""),
     [prompt, text] = useState(start.prompt),
-    [style, apply] = useState(""),
+    [style, apply] = useState(start.town?.style ?? ""),
     [image, frame] = useState(start.image),
-    [selection, pick] = useState([
-      "alibaba/wan-3.0",
-      "x-ai/grok-imagine-video-1.5-lite",
-    ]),
-    [settings, change] = useState<Record<string, Partial<Draft>>>({
-      "x-ai/grok-imagine-video-1.5-lite": { duration: 2 },
-    }),
+    [selection, pick] = useState(
+      batch?.map((x) => x.draft.model) ?? [
+        "alibaba/wan-3.0",
+        "x-ai/grok-imagine-video-1.5-lite",
+      ],
+    ),
+    [settings, change] = useState<Record<string, Partial<Draft>>>(
+      batch
+        ? Object.fromEntries(
+            batch.map(
+              ({ draft: { model, duration, resolution, generate_audio } }) => [
+                model,
+                { duration, resolution, generate_audio },
+              ],
+            ),
+          )
+        : {
+            "x-ai/grok-imagine-video-1.5-lite": { duration: 2 },
+          },
+    ),
     [ratio, aspect] = useState("16:9"),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
@@ -401,7 +419,8 @@ export function Experiment({
   function match() {
     if (!duration || !resolution) return;
     const next = { ...settings };
-    for (const row of chosen) next[row.m.id] = { duration, resolution };
+    for (const row of chosen)
+      next[row.m.id] = { ...next[row.m.id], duration, resolution };
     change(next);
   }
   const total = Number(
@@ -565,7 +584,7 @@ export function Experiment({
             </select>
           </label>
           <small>
-            Same prompt and frame for every model. Audio off where supported.
+            Same prompt and frame for every model. Audio is set per clip.
           </small>
         </aside>
         <div className="choices">
@@ -615,7 +634,11 @@ export function Experiment({
                       {m.name.split(": ").pop()}
                       <small>
                         {info.provider} · {info.durationsLabel}
-                        {info.hasAudio ? " · Audio" : " · Silent"}
+                        {info.hasAudio
+                          ? d.generate_audio
+                            ? " · Audio on"
+                            : " · Audio off"
+                          : " · Silent"}
                         {info.has43 ? " · 4:3" : ""}
                       </small>
                       {info.profile && (
@@ -644,6 +667,19 @@ export function Experiment({
                     ))}
                   </select>
                   <strong>{cost ? money(cost) : "N/A"}</strong>
+                  {selected && m.generate_audio && (
+                    <label style={{ gridColumn: "1/-1" }}>
+                      <input
+                        type="checkbox"
+                        checked={d.generate_audio}
+                        aria-label={m.id + " audio"}
+                        onChange={(e) =>
+                          update({ generate_audio: e.target.checked })
+                        }
+                      />
+                      Generate audio
+                    </label>
+                  )}
                 </div>
               );
             })}

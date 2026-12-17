@@ -290,3 +290,19 @@ test("Library notifications follow durable downloads, including retries, exactly
   await Promise.all([resumed.tick(), resumed.tick()]);
   assert.equal(state.notifications, 2);
 });
+
+test("Seedance 2.0 quote matches the recorded square laundromat charge and enforces funds", async (t) => {
+  const { lab, state } = suite(t);
+  state.model = get("bytedance/seedance-2.0");
+  const input = {
+    ...defaults(state.model),
+    prompt: "Laundromat",
+    duration: 4,
+    resolution: "480p",
+    aspect_ratio: "1:1",
+  };
+  assert.equal((await lab.quote(input)).estimate, 0.2716);
+  state.remaining = 0.27;
+  await assert.rejects(lab.quote(input));
+  assert.equal(state.posts.length, 0);
+});

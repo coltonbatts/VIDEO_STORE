@@ -1,0 +1,116 @@
+.townEntry,
+.townCompare {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #ccc9b8;
+  border-radius: 4px;
+}
+.townEntry {
+  background: #f6f1e5;
+  color: #672838;
+  font-weight: 650;
+}
+.townEntry small {
+  margin-left: auto;
+}
+dialog.town {
+  padding: 0;
+  width: min(800px, 94vw);
+  background: #fffdf7;
+}
+.town > .line {
+  background: #512030;
+  color: #fff9e8;
+  padding: 15px 21px;
+  font:
+    23px Georgia,
+    serif;
+  justify-content: space-between;
+}
+.town > .line button {
+  color: inherit;
+}
+.townGrid {
+  display: grid;
+  grid-template-columns: 205px 1fr;
+}
+.townList {
+  background: #f1eddf;
+  padding: 12px 8px;
+}
+.townList button {
+  justify-content: start;
+  width: 100%;
+  padding: 9px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.townList span,
+.townScene > small:first-of-type {
+  font: 12px monospace;
+  letter-spacing: 0.08em;
+}
+.townList button[aria-pressed="true"] {
+  background: #254737;
+  color: white;
+}
+.townScene {
+  padding: 26px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.townScene h2 {
+  font:
+    36px Georgia,
+    serif;
+  color: #652438;
+  margin: 7px 0;
+}
+.townScene p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #302c24;
+  margin: 10px 0 17px;
+}
+.townScene summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.townScene button {
+  margin: 12px 0;
+  white-space: normal;
+}
+.townScene .primary {
+  width: 100%;
+  background: #254737;
+}
+.townScene hr {
+  border: 0;
+  border-top: 1px solid #ddd6c6;
+  margin: 19px 0;
+}
+.townScene small {
+  line-height: 1.5;
+}
+.townScene select {
+  display: none;
+}
+@media (max-width: 660px) {
+  .townGrid {
+    display: block;
+  }
+  .townList {
+    display: none;
+  }
+  .townScene {
+    padding: 16px;
+  }
+  .townScene select {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+  .townScene h2 {
+    font-size: 29px;
+  }
+}

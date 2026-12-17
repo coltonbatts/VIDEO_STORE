@@ -2,6 +2,7 @@ export type Model = {
   id: string;
   name: string;
   created: number;
+  supported_sizes?: string[] | null;
   supported_resolutions: string[] | null;
   supported_durations: number[] | null;
   supported_aspect_ratios: string[] | null;
@@ -29,6 +30,7 @@ export type Clip = Draft & {
   status: string;
   favorite?: boolean;
   reactions?: { id: string; at: number; text: string }[];
+  frameHash?: string;
   thumbnail?: string;
   noteUrl?: string;
   syncError?: string;
@@ -75,6 +77,53 @@ export function defaults(m: Model): Draft {
     generate_audio: false,
   };
 }
+// Native Seedance 2.0 output dimensions from BytePlus ModelArk, not the
+// nominal OpenRouter supported_sizes. Portrait formats swap axes.
+// https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api
+type Pixels = readonly [number, number];
+const seedanceSizes: Record<string, Record<string, Pixels>> = {
+  "480p": {
+    "1:1": [640, 640],
+    "4:3": [752, 560],
+    "16:9": [864, 496],
+    "21:9": [992, 432],
+  },
+  "720p": {
+    "1:1": [960, 960],
+    "4:3": [1112, 834],
+    "16:9": [1280, 720],
+    "21:9": [1470, 630],
+  },
+  "1080p": {
+    "1:1": [1440, 1440],
+    "4:3": [1664, 1248],
+    "16:9": [1920, 1080],
+    "21:9": [2206, 946],
+  },
+  "4k": {
+    "1:1": [2880, 2880],
+    "4:3": [3326, 2494],
+    "16:9": [3840, 2160],
+    "21:9": [4398, 1886],
+  },
+};
+export function seedanceOutput(
+  d: Pick<Draft, "resolution" | "aspect_ratio" | "duration">,
+) {
+  const ratio = d.aspect_ratio;
+  const landscape = ratio === "3:4" ? "4:3" : ratio === "9:16" ? "16:9" : ratio;
+  const pair = seedanceSizes[d.resolution.toLowerCase()]?.[landscape];
+  if (!Array.isArray(pair)) return null;
+  const [width, height] = landscape === ratio ? pair : [pair[1], pair[0]];
+  // Include the starting frame. A four-second 24 fps render has 97 frames.
+  const frames = d.duration * 24 + 1;
+  return {
+    width,
+    height,
+    frames,
+    tokens: Math.ceil((width * height * frames) / 1024),
+  };
+}
 export function price(m: Model, d: Draft, image = !!d.image) {
   if (
     !supports(m, image) ||
@@ -92,6 +141,26 @@ export function price(m: Model, d: Draft, image = !!d.image) {
     extra = 0;
   const only = (pattern: RegExp) =>
     Object.keys(p).every((k) => pattern.test(k));
+  // https://openrouter.ai/bytedance/seedance-2.0
+  if (m.id === "bytedance/seedance-2.0") {
+    if (
+      image ||
+      !only(/^video_tokens(_1080p|_4k)?(_with_video_input|_without_audio)?$/)
+    )
+      return null;
+    const output = seedanceOutput(d);
+    if (!output) return null;
+    const key = ["480p", "720p"].includes(r)
+      ? "video_tokens"
+      : "video_tokens_" + r;
+    const unit = Number(
+      d.generate_audio ? p[key] : (p[key + "_without_audio"] ?? p[key]),
+    );
+    const amount = output.tokens * unit;
+    return amount > 0 && Number.isFinite(amount)
+      ? Math.round(amount * 1e8) / 1e8
+      : null;
+  }
   if (only(/^(duration_seconds|input_video_seconds)(_\d+p)?$/))
     rate = Number(p["duration_seconds_" + r] ?? p.duration_seconds);
   else if (

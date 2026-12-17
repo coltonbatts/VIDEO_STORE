@@ -1,5 +1,6 @@
 import {
   defaults,
+  seedanceOutput,
   lengths,
   money,
   price,
@@ -9,7 +10,8 @@ import {
   type Model,
 } from "./shared.ts";
 
-export type ModelTier = "sketch" | "study" | "specialist" | "hero" | "unavailable";
+export type ModelTier =
+  "sketch" | "study" | "specialist" | "hero" | "unavailable";
 
 export type GoalFilter =
   | "all"
@@ -171,11 +173,19 @@ export const PROFILES: Record<string, ModelProfile> = {
   },
   "black-forest-labs/flux-3-1-video": {
     tagline: "High-res BFL video generator (up to 4K, 20s)",
-    bestFor: "High-detail visual fidelity with low/high quality tiers and audio.",
+    bestFor:
+      "High-detail visual fidelity with low/high quality tiers and audio.",
   },
   "black-forest-labs/flux-3-video": {
     tagline: "BFL FLUX 3 video generator (up to 4K, 20s)",
     bestFor: "High-resolution video generation and continuation.",
+  },
+  "bytedance/seedance-2.0": {
+    tagline: "Slow camera moves and small-town surrealism",
+    bestFor:
+      "Try a measured zoom, a restrained performance and quiet room tone.",
+    watchOut:
+      "Text only here. Token estimates vary with frame shape. Guide rates use the default aspect ratio.",
   },
   "bytedance/seedance-2.5": {
     tagline: "ByteDance flagship multimodal video (up to 30s)",
@@ -203,7 +213,8 @@ export function formatDurations(durs: number[]): string {
   if (!durs.length) return "—";
   if (durs.length === 1) return durs[0] + "s";
   const contiguous = durs.every((v, i) => i === 0 || v === durs[i - 1] + 1);
-  if (contiguous && durs.length > 3) return `${durs[0]}–${durs[durs.length - 1]}s`;
+  if (contiguous && durs.length > 3)
+    return `${durs[0]}–${durs[durs.length - 1]}s`;
   return durs.join(", ") + "s";
 }
 
@@ -233,7 +244,10 @@ function unavailableReasonFor(m: Model, imageMode: boolean): string {
   return "Uses an OpenRouter pricing format Video Store doesn't estimate yet.";
 }
 
-function buildRateSummary(m: Model, baseImg: boolean): {
+function buildRateSummary(
+  m: Model,
+  baseImg: boolean,
+): {
   rateSummary: string;
   audioPricing: "none" | "included" | "extra";
 } {
@@ -268,7 +282,9 @@ function buildRateSummary(m: Model, baseImg: boolean): {
   const grouped: string[] = [];
   const allSame = rates.every((r) => r.rate === rates[0].rate);
   if (allSame && rates.length > 1) {
-    grouped.push(`${rates.map((r) => r.res).join("/")} ${money(rates[0].rate)}/s`);
+    grouped.push(
+      `${rates.map((r) => r.res).join("/")} ${money(rates[0].rate)}/s`,
+    );
   } else {
     for (const r of rates) grouped.push(`${r.res} ${money(r.rate)}/s`);
   }
@@ -340,12 +356,16 @@ export function describeModel(
 ): ModelInfo {
   const canText = supports(m, false);
   const canImage = supports(m, true);
-  const effectiveImage =
-    imageMode || (!canText && canImage);
+  const effectiveImage = imageMode || (!canText && canImage);
   const minPrice = price(m, defaults(m), effectiveImage);
   const durs = lengths(m);
   const resList = sizes(m);
-  const aspects = m.supported_aspect_ratios ?? [];
+  const aspects =
+    m.supported_aspect_ratios?.filter(
+      (aspect_ratio) =>
+        m.id !== "bytedance/seedance-2.0" ||
+        seedanceOutput({ ...defaults(m), aspect_ratio }),
+    ) ?? [];
   const profile = PROFILES[m.id];
   const modesLabel =
     canText && canImage

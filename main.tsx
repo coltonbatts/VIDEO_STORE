@@ -1,3 +1,6 @@
+import { Compare } from "./Compare";
+import { seedanceOutput } from "./shared";
+import { Town } from "./TownBrowser";
 import { ClipPrompt } from "./ClipPrompt";
 import { ModelsGuide, ModelHint } from "./ModelsGuide";
 import { modelTrackRecord } from "./modelGuide";
@@ -39,6 +42,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import { Store } from "./Store";
 import {
   defaults,
   money,
@@ -90,7 +94,7 @@ const samples: Clip[] = scenes.map((prompt, i) => ({
   video: "/samples/" + i + ".mp4",
 }));
 const titles = ["Golden hour", "Blue valley", "Jade morning", "Violet dusk"];
-const pages = ["Create", "Models", "Compare", "Library", "Experiment"];
+const pages = ["Create", "Models", "Compare", "Store", "Experiment"];
 const icons = [WandSparkles, Boxes, Columns2, Library, FlaskConical];
 const title = (c: Clip) => (c.at ? c.prompt : titles[samples.indexOf(c)]);
 const read = (f: Blob) =>
@@ -187,100 +191,18 @@ function Player({ clip: c, retry }: { clip: Clip; retry: () => void }) {
     </div>
   );
 }
-function Compare({ clips, initial }: { clips: Clip[]; initial: Clip }) {
-  const [a, setA] = useState(initial.video ? initial : clips[0]),
-    [b, setB] = useState(
-      clips.find((c) => c.id !== (initial.video ? initial : clips[0]).id)!,
-    );
-  const box = useRef<HTMLDivElement>(null);
-  const [playing, set] = useState(false);
-  const videos = () => Array.from(box.current!.querySelectorAll("video"));
-  function stop() {
-    videos().forEach((v) => v.pause());
-    set(false);
-  }
-  function toggle() {
-    if (playing) return stop();
-    set(true);
-    videos().forEach((v) => {
-      v.currentTime = 0;
-      v.play().catch(stop);
-    });
-  }
-  useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      const [a, b] = videos();
-      if (
-        a.readyState >= 3 &&
-        b.readyState >= 3 &&
-        Math.abs(a.currentTime - b.currentTime) > 0.1
-      )
-        b.currentTime = a.currentTime;
-    }, 250);
-    return () => clearInterval(id);
-  }, [playing]);
-  return (
-    <section ref={box}>
-      <div className="line">
-        <h1>Compare</h1>
-        <button className="primary" onClick={toggle}>
-          {playing ? <Pause /> : <Play />}
-          {playing ? "Pause both" : "Play together"}
-        </button>
-      </div>
-      <div className="pair">
-        {[a, b].map((c, i) => (
-          <div key={i}>
-            <select
-              aria-label={"Clip " + (i + 1)}
-              value={c.id}
-              onChange={(e) => {
-                stop();
-                (i ? setB : setA)(clips.find((x) => x.id === e.target.value)!);
-              }}
-            >
-              {clips.map((x, j) => (
-                <option key={x.id} value={x.id}>
-                  {j + 1}. {x.model} · {title(x)}
-                </option>
-              ))}
-            </select>
-            <video
-              key={c.id}
-              src={c.video}
-              controls
-              playsInline
-              muted
-              onEnded={stop}
-            />
-            <h3>
-              {c.model} ·{" "}
-              {c.demo
-                ? "Demo"
-                : c.cost == null
-                  ? "Charge pending"
-                  : money(c.cost)}
-            </h3>
-            <ClipPrompt key={c.id + "-prompt"} prompt={c.prompt} />
-            <small>
-              {c.duration}s · {c.resolution} · {c.aspect_ratio}
-            </small>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 function App() {
+  const [pairIds, rememberPair] = useState<string[]>([]);
   const [style, apply] = useState(""),
     [revision, reset] = useState(0);
   function clearStyle() {
     apply("");
     reset((n) => n + 1);
   }
+  const [catalog, browse] = useState(location.hash !== "#vibes");
   const [vibeMode, vibe] = useState(true);
 
+  const [townRun, setTownRun] = useState<{ title: string; style: string }>();
   const [experimentPrompt, seedExperiment] = useState<string>();
   const [target, jump] = useState("");
   useEffect(() => {
@@ -288,6 +210,7 @@ function App() {
       const [kind, id] = location.hash.slice(1).split("/");
       if (kind === "vibes") {
         go(3);
+        browse(false);
         vibe(true);
         return;
       }
@@ -306,7 +229,7 @@ function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   const [actual, changeActual] = useState("");
-  const [page, go] = useState(location.hash === "#vibes" ? 3 : 0),
+  const [page, go] = useState(3),
     [models, list] = useState<Model[]>([]),
     [fresh, live] = useState(false),
     [history, save] = useState<Clip[]>([]),
@@ -343,6 +266,10 @@ function App() {
     ],
     c = clips.find((x) => x.id === focus) ?? clips[0],
     m = models.find((x) => x.id === draft.model);
+  const nativeOutput =
+    m?.id === "bytedance/seedance-2.0" && !imageMode
+      ? seedanceOutput(draft)
+      : null;
   const cost = m ? price(m, draft, imageMode) : null;
   const patch = (v: Partial<Draft>) => edit({ ...draft, ...v });
   const loadSequence = useRef(0);
@@ -360,7 +287,7 @@ function App() {
   const report = (e: unknown) =>
     warn(e instanceof Error ? e.message : String(e));
   useEffect(() => {
-    if (page !== 3) return;
+    if (page !== 3 && page !== 2) return;
     const stream = new EventSource("/api/library-events");
     let retry: number | undefined;
     function catchUp() {
@@ -530,7 +457,10 @@ function App() {
     window.scrollTo(0, 0);
   }
   useEffect(() => {
-    if (page !== 4) seedExperiment(undefined);
+    if (page !== 4) {
+      seedExperiment(undefined);
+      setTownRun(undefined);
+    }
   }, [page]);
   function grid(items: Clip[], library = false) {
     return (
@@ -606,7 +536,7 @@ function App() {
         </div>
         <div className="bar">
           <nav>
-            {[0, 4, 1, 2, 3].map((i) => {
+            {[3, 0, 4, 1, 2].map((i) => {
               const x = pages[i];
               const Icon = icons[i];
               return (
@@ -617,6 +547,7 @@ function App() {
                     jump("");
                     if (location.hash)
                       window.history.replaceState(null, "", location.pathname);
+                    if (i === 3) browse(true);
                     go(i);
                     filterBy("All");
                     find("");
@@ -733,6 +664,20 @@ function App() {
                   />
                 </label>
               )}
+              <Town
+                models={models}
+                load={(prompt, style, setup) => {
+                  if (setup) mode(false);
+                  edit({ ...(setup ?? draft), prompt });
+                  apply(style);
+                  reset((n) => n + 1);
+                  warn("");
+                }}
+                compare={(title, prompt, style) => {
+                  setTownRun({ title, style });
+                  tryPrompt(prompt);
+                }}
+              />
               <div>
                 <div className="line">
                   <label htmlFor="prompt">Prompt</label>
@@ -817,7 +762,11 @@ function App() {
                       [
                         "Aspect ratio",
                         "aspect_ratio",
-                        m.supported_aspect_ratios ?? [],
+                        m.supported_aspect_ratios?.filter(
+                          (aspect_ratio) =>
+                            m.id !== "bytedance/seedance-2.0" ||
+                            seedanceOutput({ ...draft, aspect_ratio }),
+                        ) ?? [],
                         Ratio,
                       ],
                     ] as const
@@ -876,6 +825,13 @@ function App() {
                     <small>/ clip</small>
                   </strong>
                 </div>
+                {nativeOutput && cost !== null && (
+                  <small>
+                    Estimated output · {nativeOutput.width} ×{" "}
+                    {nativeOutput.height} · {nativeOutput.frames} frames ·{" "}
+                    {nativeOutput.tokens.toLocaleString()} tokens
+                  </small>
+                )}
                 {reason && <p>{reason}</p>}
                 {!reason && cost !== null && cost > WARN_AT && (
                   <p>
@@ -993,10 +949,11 @@ function App() {
                   className="link"
                   onClick={() => {
                     only(false);
+                    browse(false);
                     go(3);
                   }}
                 >
-                  View library
+                  View clip library
                   <ArrowRight />
                 </button>
               </div>
@@ -1011,7 +968,7 @@ function App() {
             start={
               experimentPrompt === undefined
                 ? { prompt: finalPrompt, image: draft.image }
-                : { prompt: experimentPrompt }
+                : { prompt: experimentPrompt, town: townRun }
             }
             api={api}
             models={models}
@@ -1041,12 +998,20 @@ function App() {
           />
         )}
         {page === 2 && (
-          <Compare clips={clips.filter((x) => x.video)} initial={c} />
+          <Compare
+            clips={[...history, ...samples].filter((x) => x.video)}
+            initial={c}
+            ids={pairIds}
+            remember={rememberPair}
+            favorite={favorite}
+            short={short}
+            title={title}
+          />
         )}
         {page === 3 && (
           <section>
             <div className="line recent">
-              <h1>Library</h1>
+              <h1>Store</h1>
               <button
                 className={favorites ? "on" : ""}
                 onClick={() => only(!favorites)}
@@ -1056,46 +1021,86 @@ function App() {
               </button>
             </div>
             <div className="vibeModes">
+              <button
+                className={catalog ? "on" : ""}
+                onClick={() => browse(true)}
+              >
+                Catalog
+              </button>
               {["Vibe search", "Keywords"].map((x, i) => (
                 <button
                   key={x}
-                  className={vibeMode === !i ? "on" : ""}
-                  onClick={() => vibe(!i)}
+                  className={!catalog && vibeMode === !i ? "on" : ""}
+                  onClick={() => {
+                    browse(false);
+                    vibe(!i);
+                  }}
                 >
                   {x}
                 </button>
               ))}
             </div>
-            <Vibes
-              key={String(vibeMode)}
-              keywords={!vibeMode}
-              tryPrompt={tryPrompt}
-              extra={(q) => {
-                const demos = clips.filter(
-                  (x) => x.demo && matches(x, q) && (!favorites || favorite(x)),
-                );
-                return demos.length ? (
-                  <>
-                    <h2 className="recent">Demo clips</h2>
-                    {grid(demos, true)}
-                  </>
-                ) : null;
-              }}
-              clips={history}
-              favorites={favorites}
-              api={api}
-              load={load}
-              open={(c) => {
-                if (c.experiment) {
-                  jump(c.experiment);
-                  go(4);
-                } else {
-                  select(c.id);
+            {catalog ? (
+              <Store
+                clips={history}
+                favorites={favorites}
+                api={api}
+                load={load}
+                useFrame={async (file) => {
+                  const image = await read(file);
+                  const options = models.length
+                    ? models
+                    : ((await api("models")).models as Model[]);
+                  const next =
+                    options.find(
+                      (x) => x.id === draft.model && supports(x, true),
+                    ) ?? options.find((x) => supports(x, true));
+                  if (!next) throw Error("No image model available.");
+                  list(options);
+                  edit({
+                    ...(next.id === draft.model ? draft : defaults(next)),
+                    prompt: draft.prompt,
+                    image,
+                  });
+                  mode(true);
+                  warn("");
                   go(0);
-                }
-                window.scrollTo(0, 0);
-              }}
-            />
+                  window.scrollTo(0, 0);
+                }}
+              />
+            ) : (
+              <Vibes
+                key={String(vibeMode)}
+                keywords={!vibeMode}
+                tryPrompt={tryPrompt}
+                extra={(q) => {
+                  const demos = clips.filter(
+                    (x) =>
+                      x.demo && matches(x, q) && (!favorites || favorite(x)),
+                  );
+                  return demos.length ? (
+                    <>
+                      <h2 className="recent">Demo clips</h2>
+                      {grid(demos, true)}
+                    </>
+                  ) : null;
+                }}
+                clips={history}
+                favorites={favorites}
+                api={api}
+                load={load}
+                open={(c) => {
+                  if (c.experiment) {
+                    jump(c.experiment);
+                    go(4);
+                  } else {
+                    select(c.id);
+                    go(0);
+                  }
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
           </section>
         )}
       </main>

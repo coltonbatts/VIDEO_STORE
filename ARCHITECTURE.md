@@ -1,0 +1,30 @@
+# Video Store • December 2026
+
+A private archive that opens directly on the work. Keep the existing white gallery and illustrated header. Use dark mats around uncropped footage, the existing olive accent for selections, and a larger native player on demand. The catalog shows real media only. Blind takes keep their letter until reveal. Search excludes hidden model names and the viewer withholds cost.
+
+## Current boundary
+
+React and Vite use the same Express process on loopback. Store.tsx combines the existing history stream and an archive snapshot. Catalog browsing does not require provider discovery. Create and Experiment retain the review, cost and submission paths. Compare, semantic search and note export still operate on lab clips.
+
+Back up the entire private data directory with the server stopped. Keep .env separate and private.
+
+- history.sqlite jobs remains authoritative for generated UUIDs, settings, cost, reactions and favorites. data/media retains generated MP4s, prompt sidecars, source frames and midpoint JPEGs. The existing memory sync and vibes worker remain separate from imports.
+- archive.ts transactionally adds imports, collections and members on startup. An import ID is its SHA-256 digest. A member references a digest or job UUID, checked on insertion. Collections share media. No job rewrite or schema conversion is needed. Older code can ignore the added tables. Keep them and their files when rolling back.
+- One raw upload at a time streams into a temporary file. FFprobe checks the expected demuxer, dimensions and codec. FFmpeg decodes a poster before publication. Exclusive links publish originals under data/imports and JPEGs under data/posters before SQLite registration. The server resolves registered IDs only and supports byte ranges. Interrupted processes can leave unregistered files. Inspect before cleanup. There is no automatic cache repair yet.
+- For new image runs the lab saves frameHash alongside its existing independent frame snapshot. Exact byte matches connect imports and takes in either direction. No historical backfill or similarity inference. Edited images will need explicit parent links.
+
+## Next steps
+
+1. Add optional source, prompt and notes to imported stills. Carry parent IDs through crop variants. Add poster repair and page large catalogs before scaling beyond the current in-memory search.
+2. Prove one title over one clip. Keep VCR independent. Its README flags unsupported video layers. Follow its AGENTS prompt gate before authoring a manifest. The installed vcr render command advertises ProRes 4444. Local FFmpeg has overlay, prores_ks and libx264. Test alpha edges, color, source cadence, audio and cancellation against real output before building controls. Store immutable composition versions, source links and new renders separately.
+3. Expand verified treatments into Titles, then add playlist screening and ordered, trimmed sequence references. Keep originals immutable throughout.
+
+## Phase 2 • reference images
+
+The additive image_details table stores the current source, prompt, notes, optional parent import ID and revision. The API checks image types, rejects circular ancestry via a recursive SQLite query and rejects stale revisions. New variation links and import rows commit together. The viewer follows explicit single-parent image relationships and exact frame hashes for video. Updating metadata never edits source bytes or job prompts. There is no metadata version history or automatic source inference. The next step is a single VCR overlay proof.
+
+## Phase 3 • title render proof
+
+TitleEditor.tsx requests a full resolution preview. titles.ts resolves an existing asset by ID and probes the source. It writes JSON-compatible YAML in an isolated cache directory, validates with vcr check and renders a software ProRes 4444 transparent layer. The opacity expression uses frame indices. FFmpeg retimes that layer to the source rate, offsets it to the in point and composites straight alpha over the original video. The server checks dimensions, duration, available frame counts and audio stream count before returning a preview token. Aborting the preview signals the running subprocess.
+
+On save, exclusive links publish the MP4 in data/renders and a JPEG in data/posters. A single SQLite transaction records the render in imports with a UUID and stores its source ID, prior render ID, settings, VCR manifest and renderer metadata in titles. Revisions always resolve the clean source. Image ancestry follows the source job's frameHash and image_details chain. Preserve data/renders in backups. data/title-cache is disposable while stopped. Interrupted previews may leave cache files. VCR remains an independent executable. Next test more typography, safe areas and timing controls before expanding the editor.

@@ -417,8 +417,7 @@ option {
   background: var(--panel);
 }
 .player,
-.tile div,
-.pair video {
+.tile div {
   aspect-ratio: 16/9;
   position: relative;
   overflow: hidden;
@@ -617,16 +616,6 @@ em {
   font-size: 11px;
   margin-left: 9px;
 }
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 24px;
-}
-.pair video {
-  height: auto;
-  margin: 16px 0;
-}
 .center {
   position: absolute;
   inset: 0;
@@ -681,9 +670,6 @@ em {
   }
   .workspace section {
     min-width: 0;
-  }
-  .pair {
-    grid-template-columns: 1fr;
   }
   main {
     padding-top: 20px;

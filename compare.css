@@ -1,0 +1,212 @@
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(355px, 31vw, 430px);
+  gap: clamp(18px, 2.4vw, 40px);
+  align-items: start;
+}
+.screening,
+.screens > div,
+.clipShelf {
+  min-width: 0;
+}
+.compareTools,
+.screens h3,
+.takeSearch,
+.takeFilters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.compareTools button:not(.primary),
+.takeFilters button,
+.take button,
+.screens b {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 5px;
+  min-width: 34px;
+  height: 35px;
+}
+.compareTools .primary {
+  padding: 10px 14px;
+}
+.screens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+.screens h3 {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.screens b,
+.comparison button[aria-pressed="true"] {
+  background: #455611;
+  color: white;
+  border-color: #455611;
+}
+.screens b {
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  font-size: 13px;
+}
+.screens > div:nth-child(2) b,
+.take button:last-child[aria-pressed="true"] {
+  background: #334761;
+  border-color: #334761;
+}
+.screens video {
+  background: #10110f;
+  aspect-ratio: 1;
+  height: auto;
+  max-height: 55vh;
+  border-radius: 5px;
+}
+.takeDetails {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 11px 0;
+  line-height: 1.5;
+}
+.clipShelf {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 18px 15px 0;
+}
+.clipShelf p {
+  font-size: 13px;
+  margin: 5px 0 12px;
+  color: var(--muted);
+}
+.takeSearch {
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  background: var(--field);
+  border-radius: 5px;
+}
+.takeSearch:focus-within {
+  outline: 2px solid var(--lime);
+}
+.takeSearch input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.takeFilters {
+  margin: 10px 0 14px;
+  gap: 6px;
+  font-size: 13px;
+}
+.takeFilters select {
+  min-width: 0;
+  height: 35px;
+  padding: 0 5px;
+}
+.takeFilters button {
+  white-space: nowrap;
+  padding: 0 9px;
+  min-width: max-content;
+}
+.takeList {
+  max-height: max(300px, calc(100dvh - 335px));
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.take {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr) 34px 34px;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid #e8eae3;
+  padding: 11px 1px;
+}
+.take img,
+.take video {
+  width: 62px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #151614;
+}
+.takeText > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.takeText strong {
+  font-size: 13px;
+}
+.takeText span {
+  font-size: 12px;
+  margin: 4px 0;
+}
+.takeText small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.take button:hover,
+.takeFilters button:hover {
+  border-color: var(--lime);
+}
+.emptyTakes {
+  padding: 20px 0;
+}
+@media (max-width: 950px) {
+  .comparison {
+    grid-template-columns: 100%;
+  }
+  .takeList {
+    max-height: 440px;
+  }
+  .screens video {
+    max-height: 38vh;
+  }
+  .screens {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .screens {
+    gap: 8px;
+  }
+  .screens h3 {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .takeDetails {
+    font-size: 11px;
+  }
+  .compareTools {
+    gap: 5px;
+  }
+  .compareTools .primary {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .screening h1 {
+    font-size: 18px;
+  }
+  .clipShelf {
+    padding: 14px 10px 0;
+  }
+  .screening .clipPrompt {
+    padding: 8px;
+  }
+  .takeFilters {
+    font-size: 12px;
+  }
+  .screens h3 {
+    min-height: 30px;
+  }
+  .take button {
+    height: 40px;
+  }
+}

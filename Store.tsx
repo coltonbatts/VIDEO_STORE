@@ -1,0 +1,689 @@
+import { TitleEditor } from "./TitleEditor";
+import React, { useState, useEffect, useRef } from "react";
+import { Heart, Plus, Upload, X, Search } from "lucide-react";
+import { type Clip, money } from "./shared";
+import { blind, searchText } from "./compareClips";
+import "./store.css";
+type Reference = {
+  source: string | null;
+  prompt: string | null;
+  notes: string | null;
+  parent: string | null;
+  revision: number;
+};
+type Import = Reference & {
+  id: string;
+  name: string;
+  kind: string;
+  at: number;
+  width: number;
+  height: number;
+  codec: string;
+  duration: number | null;
+  bytes: number;
+  favorite: number;
+};
+type Catalog = {
+  titles: {
+    asset: string;
+    source: string;
+    previous: string | null;
+    settings: string;
+  }[];
+  imports: Import[];
+  collections: { id: number; name: string }[];
+  members: { collection: number; asset: string }[];
+};
+type Asset = {
+  id: string;
+  name: string;
+  kind: string;
+  at: number;
+  src: string;
+  poster?: string;
+  favorite: boolean;
+  detail: string;
+  clip?: Clip;
+  file?: Import;
+};
+function generated(c: Clip): Asset {
+  const take = c.experiment
+    ? " · " + String.fromCharCode(65 + (c.slot ?? 0))
+    : "";
+  return {
+    id: c.id,
+    name: (c.experimentName || c.prompt) + take,
+    kind: "Generated",
+    at: c.at,
+    src: c.video!,
+    poster: c.thumbnail,
+    favorite: !!c.favorite,
+    clip: c,
+    detail: blind(c) ? "Blind take" + take : c.model,
+  };
+}
+function imported(f: Import): Asset {
+  const url = "/api/archive/" + f.id;
+  return {
+    id: f.id,
+    name: f.name,
+    kind:
+      f.kind === "image"
+        ? "Images"
+        : f.kind === "render"
+          ? "Finished renders"
+          : "Imported video",
+    at: f.at,
+    src: url + "/original",
+    poster: url + "/poster",
+    favorite: !!f.favorite,
+    file: f,
+    detail:
+      (f.kind === "render" ? "VCR · " : "") +
+      (f.source && f.source !== "Unspecified" ? f.source + " · " : "") +
+      f.width +
+      " × " +
+      f.height +
+      " · " +
+      f.codec,
+  };
+}
+export function Store({
+  clips,
+  favorites,
+  api,
+  load,
+  useFrame,
+}: {
+  clips: Clip[];
+  favorites: boolean;
+  api: (path: string, body?: object) => Promise<any>;
+  load: () => Promise<void>;
+  useFrame: (file: Blob) => Promise<void>;
+}) {
+  const [data, set] = useState<Catalog>(),
+    [query, search] = useState(""),
+    [kind, filter] = useState("All media"),
+    [group, pick] = useState(0),
+    [selected, select] = useState(""),
+    [message, say] = useState(""),
+    [busy, wait] = useState(false),
+    [missing, fail] = useState(false);
+  const [draft, edit] = useState<Reference>(),
+    [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!draft) return;
+    const protect = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, [draft]);
+  const variation = useRef<HTMLInputElement>(null);
+  function open(id: string) {
+    if (
+      saving ||
+      busy ||
+      (draft && !window.confirm("Discard unsaved reference changes?"))
+    )
+      return;
+    edit(undefined);
+    say("");
+    select(id);
+  }
+  const dialog = useRef<HTMLDialogElement>(null),
+    input = useRef<HTMLInputElement>(null);
+  const refresh = async () => set(await api("archive"));
+  const report = (e: unknown) =>
+    say(e instanceof Error ? e.message : String(e));
+  useEffect(() => {
+    refresh().catch(report);
+  }, []);
+  useEffect(() => {
+    dialog.current?.scrollTo(0, 0);
+    fail(false);
+    if (selected) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [selected]);
+  const assets = [
+    ...clips.filter((c) => c.video && !c.demo).map(generated),
+    ...(data?.imports.map(imported) ?? []),
+  ].sort((a, b) => b.at - a.at);
+  const active = assets.find((a) => a.id === selected);
+  const member = (id: string, g: number) =>
+    data?.members.some((m) => m.asset === id && m.collection === g);
+  const visible = assets.filter(
+    (a) =>
+      (!favorites || a.favorite) &&
+      (!group || member(a.id, group)) &&
+      (kind === "All media" ||
+        kind === a.kind ||
+        (kind === "Midjourney" && a.file?.source === "Midjourney")) &&
+      [
+        a.name,
+        a.detail,
+        a.file?.prompt,
+        a.file?.notes,
+        a.clip ? searchText(a.clip, a.detail) : "",
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  async function star(a: Asset) {
+    await api(a.clip ? "favorite" : "archive/favorite", {
+      id: a.id,
+      favorite: !a.favorite,
+    });
+    await (a.clip ? load() : refresh());
+  }
+  const heart = (a: Asset) => (
+    <button
+      aria-label={"Favorite " + a.name}
+      aria-pressed={a.favorite}
+      onClick={() => star(a).catch(report)}
+    >
+      <Heart fill={a.favorite ? "currentColor" : "none"} />
+    </button>
+  );
+  async function toggle(id: string, collection: number) {
+    await api("archive/member", {
+      id,
+      collection,
+      on: !member(id, collection),
+    });
+    await refresh();
+  }
+  async function create() {
+    const name = window.prompt("Collection name")?.trim();
+    if (!name) return;
+    const { id } = await api("archive/collection", { name });
+    if (active && !member(active.id, id)) await toggle(active.id, id);
+    else await refresh();
+    if (!active) pick(id);
+  }
+  async function add(files: File[], parent = "") {
+    if (!files.length || busy) return;
+    wait(true);
+    const errors: string[] = [];
+    let duplicates = 0;
+    for (const [i, file] of files.entries()) {
+      say("Importing " + (i + 1) + " of " + files.length + " · " + file.name);
+      try {
+        const response = await fetch(
+          "/api/archive/import?name=" +
+            encodeURIComponent(file.name) +
+            (parent ? "&parent=" + parent : ""),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file,
+          },
+        );
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error);
+        if (result.duplicate) {
+          duplicates++;
+          if (parent) continue;
+        }
+        if (group && !member(result.id, group))
+          await api("archive/member", {
+            id: result.id,
+            collection: group,
+            on: true,
+          });
+      } catch (e) {
+        errors.push(file.name + " — " + String(e));
+      }
+    }
+    wait(false);
+    if (!parent) {
+      filter("All media");
+      search("");
+    }
+    say(
+      [
+        files.length - errors.length - duplicates + " imported",
+        duplicates
+          ? duplicates +
+            (parent
+              ? " already in Store · links unchanged"
+              : " already in Store")
+          : "",
+        ...errors,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+    await refresh();
+  }
+  async function frame(a: Asset) {
+    const r = await fetch(a.src);
+    if (!r.ok) throw Error("Source image unavailable.");
+    await useFrame(await r.blob());
+  }
+  const c = active?.clip;
+  const ref = active?.kind === "Images" ? active.file : undefined;
+  const fields = draft ?? ref;
+  function change(patch: Partial<Reference>) {
+    if (!fields) return;
+    edit({ ...fields, ...patch });
+    say("");
+  }
+  async function save() {
+    if (!draft) return;
+    setSaving(true);
+    try {
+      await api("archive/reference", {
+        id: selected,
+        source: draft.source ?? "Unspecified",
+        prompt: draft.prompt ?? "",
+        notes: draft.notes ?? "",
+        parent: draft.parent,
+        revision: draft.revision,
+      });
+      await refresh();
+      edit(undefined);
+      say("Reference saved");
+    } finally {
+      setSaving(false);
+    }
+  }
+  const titles = data?.titles ?? [];
+  const title = titles.find((t) => t.asset === selected);
+  const lineage: { asset: Asset; label: string }[] = [];
+  if (active) {
+    const index = new Map(assets.map((a) => [a.id, a]));
+    const source = title ? index.get(title.source) : undefined;
+    if (source) lineage.push({ asset: source, label: "Original footage" });
+    let ancestor = ref?.parent ?? c?.frameHash ?? source?.clip?.frameHash;
+    while (ancestor) {
+      const asset = index.get(ancestor);
+      if (!asset) break;
+      lineage.unshift({
+        asset,
+        label:
+          asset.id === (c ?? source?.clip)?.frameHash
+            ? "First frame"
+            : lineage.length
+              ? "Ancestor"
+              : "Parent",
+      });
+      ancestor = asset.file?.parent ?? undefined;
+    }
+    const revisions = new Map(titles.map((t) => [t.asset, t]));
+    let previous = title?.previous;
+    while (previous) {
+      const asset = index.get(previous);
+      if (!asset) break;
+      lineage.push({ asset, label: "Earlier version" });
+      previous = revisions.get(previous)?.previous;
+    }
+    for (const t of titles) {
+      const asset = index.get(t.asset);
+      if (asset && (t.source === selected || t.previous === selected))
+        lineage.push({
+          asset,
+          label: t.previous === selected ? "Revision" : "Title render",
+        });
+    }
+    if (ref)
+      for (const asset of assets) {
+        if (asset.file?.parent === selected)
+          lineage.push({ asset, label: "Variation" });
+        else if (asset.clip?.frameHash === selected)
+          lineage.push({ asset, label: "Video take" });
+        else if (
+          ref.parent &&
+          asset.file?.parent === ref.parent &&
+          asset.id !== selected
+        )
+          lineage.push({ asset, label: "Sibling" });
+      }
+  }
+  return (
+    <div
+      className="store"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        add([...e.dataTransfer.files], ref ? selected : "").catch(report);
+      }}
+    >
+      <div className="storeTools">
+        <label>
+          <Search />
+          <input
+            type="search"
+            aria-label="Search catalog"
+            placeholder="Search filenames, prompts, notes or models"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Media type"
+          value={kind}
+          onChange={(e) => filter(e.target.value)}
+        >
+          {[
+            "All media",
+            "Generated",
+            "Images",
+            "Midjourney",
+            "Imported video",
+            "Finished renders",
+          ].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Collection"
+          value={group}
+          onChange={(e) => pick(+e.target.value)}
+        >
+          <option value={0}>All collections</option>
+          {data?.collections.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+        <button onClick={() => create().catch(report)}>
+          <Plus />
+          New collection
+        </button>
+        <input
+          hidden
+          ref={input}
+          type="file"
+          multiple
+          accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm"
+          onChange={(e) => {
+            add([...(e.target.files ?? [])]).catch(report);
+            e.target.value = "";
+          }}
+        />
+        <button
+          className="ink"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          <Upload />
+          Import
+        </button>
+      </div>
+      <div className="storeInfo">
+        <span>
+          {data
+            ? visible.length + " / " + assets.length + " assets"
+            : "Loading catalog…"}
+        </span>
+        <span role="status">{message || "Drop images or videos here"}</span>
+      </div>
+      {data && !visible.length && (
+        <p>
+          {assets.length
+            ? "No matches. Check your collection, filters and Favorites."
+            : "Import a JPEG, PNG, WebP, H.264 MP4/MOV or WebM to begin."}
+        </p>
+      )}
+      <div className="shelves">
+        {visible.map((a) => (
+          <article key={a.id}>
+            <button
+              className="cover"
+              onClick={() => {
+                say("");
+                open(a.id);
+              }}
+            >
+              <img loading="lazy" src={a.poster} alt={a.name} />
+              <span>
+                {a.kind === "Images"
+                  ? a.file?.parent
+                    ? "Variation"
+                    : "Still"
+                  : (a.clip?.duration ?? a.file?.duration ?? 0).toFixed(1) +
+                    " s"}
+              </span>
+            </button>
+            <div>
+              <button onClick={() => open(a.id)}>{a.name}</button>
+              {heart(a)}
+            </div>
+            <small>
+              {a.detail} · {new Date(a.at).toLocaleDateString()}
+            </small>
+          </article>
+        ))}
+      </div>
+      <dialog
+        className={"viewer" + (ref ? " reference" : "")}
+        ref={dialog}
+        onCancel={(e) => {
+          e.preventDefault();
+          open("");
+        }}
+      >
+        {active && (
+          <>
+            <div className="viewerBar">
+              <strong>{active.name}</strong>
+              {heart(active)}
+              <button aria-label="Close" onClick={() => open("")}>
+                <X />
+              </button>
+            </div>
+            <div className="refLayout">
+              <div>
+                {missing ? (
+                  <p>File missing or playback unsupported.</p>
+                ) : active.kind === "Images" ? (
+                  <img
+                    src={active.src}
+                    alt={active.name}
+                    onError={() => fail(true)}
+                  />
+                ) : (
+                  <TitleEditor
+                    key={active.id}
+                    id={active.id}
+                    src={active.src}
+                    duration={c?.duration ?? active.file?.duration ?? 0}
+                    initial={title ? JSON.parse(title.settings) : undefined}
+                    saved={async (id) => {
+                      await refresh();
+                      filter("All media");
+                      search("");
+                      pick(0);
+                      open(id);
+                    }}
+                  />
+                )}
+                <p>
+                  {active.detail} · {new Date(active.at).toLocaleString()}{" "}
+                  {active.file &&
+                    " · " + (active.file.bytes / 1048576).toFixed(2) + " MB"}
+                </p>
+                {c && (
+                  <>
+                    <p>
+                      {c.duration}s · {c.resolution} · {c.aspect_ratio} · Audio{" "}
+                      {c.generate_audio ? "on" : "off"}{" "}
+                      {!blind(c) &&
+                        " · " +
+                          (c.cost == null
+                            ? "Estimate " + money(c.estimate)
+                            : money(c.cost))}
+                    </p>
+                    <p className="storePrompt">{c.prompt}</p>
+                    {c.image && (
+                      <a href={c.image} target="_blank" rel="noreferrer">
+                        Original frame ↗
+                      </a>
+                    )}
+                  </>
+                )}
+              </div>
+              {ref && fields && (
+                <div className="refFields">
+                  <label>
+                    Source
+                    <select
+                      disabled={saving}
+                      value={fields.source ?? "Unspecified"}
+                      onChange={(e) => change({ source: e.target.value })}
+                    >
+                      <option>Unspecified</option>
+                      <option>Midjourney</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    Variation of
+                    <select
+                      disabled={saving}
+                      value={fields.parent ?? ""}
+                      onChange={(e) =>
+                        change({ parent: e.target.value || null })
+                      }
+                    >
+                      <option value="">Standalone image</option>
+                      {assets
+                        .filter((a) => a.kind === "Images" && a.id !== selected)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name} · {a.id.slice(0, 6)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Image prompt
+                    <textarea
+                      disabled={saving}
+                      maxLength={20000}
+                      rows={5}
+                      placeholder="Paste the original prompt and parameters"
+                      value={fields.prompt ?? ""}
+                      onChange={(e) => change({ prompt: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Notes
+                    <textarea
+                      disabled={saving}
+                      maxLength={20000}
+                      rows={3}
+                      placeholder="What works? What would you change?"
+                      value={fields.notes ?? ""}
+                      onChange={(e) => change({ notes: e.target.value })}
+                    />
+                  </label>
+                  <div className="refActions">
+                    <button
+                      className="ink"
+                      disabled={!draft || saving}
+                      onClick={() => save().catch(report)}
+                    >
+                      {saving ? "Saving…" : "Save changes"}
+                    </button>
+                    {draft ? (
+                      <button
+                        disabled={saving}
+                        onClick={() => {
+                          edit(undefined);
+                          say("");
+                        }}
+                      >
+                        Reset edits
+                      </button>
+                    ) : (
+                      fields.prompt && (
+                        <button
+                          onClick={() =>
+                            navigator.clipboard
+                              .writeText(fields.prompt!)
+                              .then(() => say("Prompt copied"))
+                              .catch(report)
+                          }
+                        >
+                          Copy prompt
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <div className="refActions">
+                    {!missing && (
+                      <button
+                        disabled={!!draft || busy}
+                        onClick={() => frame(active).catch(report)}
+                      >
+                        Use as first frame
+                      </button>
+                    )}
+                    <input
+                      ref={variation}
+                      hidden
+                      type="file"
+                      multiple
+                      accept=".jpg,.jpeg,.webp,.png"
+                      onChange={(e) => {
+                        add(Array.from(e.target.files ?? []), selected).catch(
+                          report,
+                        );
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      disabled={busy}
+                      onClick={() => variation.current?.click()}
+                    >
+                      <Plus />
+                      Import variations
+                    </button>
+                  </div>
+                  <small>Drop stills here to add variations.</small>
+                </div>
+              )}
+            </div>
+            <div role="status">{message}</div>
+            {!!lineage.length && (
+              <div className="family">
+                <strong>Lineage</strong>
+                <div>
+                  {lineage.map(({ asset, label }) => (
+                    <button key={asset.id} onClick={() => open(asset.id)}>
+                      <img loading="lazy" src={asset.poster} alt="" />
+                      <small>{label}</small>
+                      <span>{asset.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="bins">
+              <strong>Collections</strong>
+              {data?.collections.map((g) => (
+                <label key={g.id}>
+                  <input
+                    type="checkbox"
+                    checked={!!member(active.id, g.id)}
+                    onChange={() => toggle(active.id, g.id).catch(report)}
+                  />
+                  {g.name}
+                </label>
+              ))}
+              <button onClick={() => create().catch(report)}>
+                <Plus />
+                New collection
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
+    </div>
+  );
+}

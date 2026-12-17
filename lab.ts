@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, writeFileSync, renameSync } from "node:fs";
-import { randomUUID, randomInt } from "node:crypto";
+import { randomUUID, randomInt, createHash } from "node:crypto";
 import { budget, price, type Draft, type Clip, type Model } from "./shared.ts";
 import offline from "./catalog.json" with { type: "json" };
 const base = "https://openrouter.ai/api/v1";
@@ -205,6 +205,7 @@ export function createLab(
     };
     if (image) {
       const f = frame(image);
+      job.frameHash = createHash("sha256").update(f.bytes).digest("hex");
       job.image = "/media/" + id + "." + f.ext;
       writeFileSync(dir + job.image, f.bytes);
     }

@@ -16,7 +16,7 @@ test("model guide describes all usable catalog models with accurate pricing, cap
   const usable = models
     .map((m) => describeModel(m, false))
     .filter((info) => info.usable);
-  assert.equal(usable.length, 16);
+  assert.equal(usable.length, 17);
 
   const happywan = describeModel(get("alibaba/happywan"), false);
   assert.equal(happywan.minPrice, 0.1);

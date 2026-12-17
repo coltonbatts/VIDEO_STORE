@@ -74,3 +74,35 @@ Every real generation stores its submitted prompt in local SQLite history, inclu
 In **Library**, expand **Prompt** to read it or click **Copy prompt** to copy the complete text even while collapsed. This copies only the text. For an image-based run, use **Reuse** or **Use setup** to bring along the original frame and settings. Copying never starts a generation.
 
 Choose **Try in Experiment** on a Library video to start a fresh comparison with only the saved prompt. Embedded preset wording is preserved. No starting image, model identity or source settings are copied, and the Create draft stays intact.
+
+## Bellweather, 1992
+
+Open **Create → Bellweather, 1992** to browse 14 scenes. Load a scene and the editable **Something Is Off — 1992** preset with current settings, or replace the draft with a text-only Seedance 2.0 setup (4:3, 720p, eight seconds, audio on). **Compare three models** preserves the Create draft and opens a blind experiment with Seedance 2.0, Veo 3.1 and Wan 3.0 at 16:9, their shared landscape format. All options stop before review.
+
+[Seedance 2.0](https://openrouter.ai/bytedance/seedance-2.0) text estimates use [BytePlus native output dimensions](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) × (24 frames per second × seconds + 1 starting frame) ÷ 1024, rounded up to whole output tokens and multiplied by the applicable token rate. For example, a 480p square four-second clip uses 640 × 640 × 97 ÷ 1024 = 38,800 tokens. At $7 per million tokens that costs $0.2716. Unsupported dimensions (including 9:21) or unknown rates disable the setup. Final charges can differ.
+
+## Compare
+
+Find a take by thumbnail, prompt, experiment name, model or reaction. Choose **L** or **R** on its row to replace the left or right video. **Same prompt** matches the left clip. Use the heart to filter favorites. Blind experiment takes keep their original letters and hide their models and costs until revealed in Experiment.
+
+**Play together** starts or resumes both videos. Use the rewind button to restart or the arrows to swap sides. Your chosen pair stays selected while switching tabs inside Video Store.
+
+## Store catalog
+
+The app opens in Store. Install FFmpeg and FFprobe on PATH for imports and media tests. Drop files onto the catalog or click **Import**. JPEG, PNG and WebP are limited to 8 MiB, H.264 MP4/MOV and VP8/VP9/AV1 WebM to 2 GiB. Decode support depends on your browser. Identical imports reuse the first copy and filename.
+
+Open a poster to watch, read generation details, or check collections. Create a collection here to add the open asset. Creating one in the toolbar selects it for subsequent imports. Use the heart to favorite. **Use as first frame** opens Create with your still and current prompt. Review the model before generating. This action alone submits nothing.
+
+The earlier Library tools live under **Store → Vibe search** and **Keywords**, including demo history, prompt reuse and reactions. See [Architecture and roadmap](ARCHITECTURE.md) for storage and backup details.
+
+## Midjourney references
+
+Download your stills and import them in Store. Open an image, choose **Midjourney** as Source, paste the full prompt with parameters, add notes and save. Search by prompt or notes, or choose **Midjourney** in the media filter. Source is set individually. Copy prompt preserves the original text. **Use as first frame** keeps the current video prompt separate.
+
+Drop downloaded variations into the open image viewer or choose **Import variations**. Existing duplicates keep their current links. To connect an existing still, open it and set **Variation of**. Choose **Standalone image** to detach. Click the lineage thumbnails to follow ancestors, siblings, variations and generated takes. Each reference keeps independent metadata. No Midjourney connection or automated generation is involved.
+
+## Animated titles
+
+Open a generated or imported video in Store and choose **Add titles**. Enter one line (up to 60 characters), choose Geist Pixel Line or Square and center or lower-third placement, then set in and out times in seconds. Allow at least 0.4 seconds. **Render preview** runs the local renderer. Check the fade and framing, especially for long text. **Save to Store** registers the exact preview as a new MP4 under **Finished renders**. **Edit titles** starts a new version from clean footage. The lineage strip opens the footage and prior versions. Only saved versions retain settings.
+
+Requires VCR with its Geist Pixel bundle, FFmpeg with libx264 and FFprobe. Set VCR_BIN to an absolute executable path to override ~/.local/bin/vcr or PATH. Tested with VCR 0.1.2. Use unrotated SDR, even dimensions up to 2,073,600 pixels, 12–60 fps and at most 30 seconds. Prefer constant frame rates. AAC-only audio streams are copied. Other audio configurations are encoded to AAC. Silent clips stay silent. Preview tokens last 30 minutes or until restart. One render runs at a time. The integration test runs when VCR_BIN is set or the default local binary exists.

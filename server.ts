@@ -1,3 +1,4 @@
+import { archive } from "./archive.ts";
 import { createVibes } from "./vibes.ts";
 import express from "express";
 import { createMemory } from "./memory.ts";
@@ -28,7 +29,7 @@ app.use((req, res, next) => {
   if (
     req.headers.host !== host ||
     (req.headers.origin && req.headers.origin !== "http://" + host) ||
-    (req.method === "POST" && !req.is("application/json"))
+    (req.method === "POST" && !req.is("application/json") && !(req.path === "/api/archive/import" && req.is("application/octet-stream")))
   )
     return res.sendStatus(403);
   res.set({
@@ -41,6 +42,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "12mb" }));
+app.use("/api/archive", archive("data"));
 app.get("/api/vibes", (_, res) => res.json(vibes.status(lab.history())));
 app.post("/api/vibes", async (req, res) =>
   res.json(await vibes.search(lab.history(), req.body)),
