@@ -1,6 +1,6 @@
 # Video Store
 
-A private local workspace for short OpenRouter video experiments. Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2.
+A private local workspace for short OpenRouter video experiments. Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2. Install FFmpeg with both `ffmpeg` and `ffprobe` on PATH before running tests or generating paid clips.
 
 ## Start on your Mac
 
@@ -26,6 +26,7 @@ Without a key the app uses the public video catalog and four bundled five-second
 
 - A paid run requires a verified capped key ($20 monthly or $50 lifetime at most), live supported pricing, and sufficient remaining budget. Estimates above $0.25 show a reminder without blocking the run. Confirmation expires after two minutes. Unknown pricing and unsupported inputs are unavailable. The estimate is not a guaranteed maximum charge. Provider rules, available credit and in-flight holds can cause rejection.
 - The local ledger uses UTC calendar months. With a lifetime key it uses the larger of local spending and reported key usage this month. It checks the lower of the local allowance and OpenRouter's reported key allowance, minus open holds. This can temporarily understate remaining funds. Final reported costs replace estimates.
+- New provider movies stream into private temporary files with a 256 MiB limit and a 60-second download deadline. Before publishing the original, Video Store probes the video track (15 seconds) and decodes it to the end (120 seconds). It checks available frame counts and compares decoded time with the longer of the track duration and provider duration in seconds (requested duration if unreported). It allows a shortfall of 10% up to half a second. A missing tool, invalid movie or save error leaves **Retry download** available and retains the charge or hold. Publication uses a same-filesystem hard link and never overwrites an existing original.
 - A timeout never triggers automatic resubmission. Known pending jobs resume on server restart with the key configured. Keep the server running to download results before remote storage expires. **Retry download** only fetches an existing result. For unresolved charges, verify the final amount in [OpenRouter activity](https://openrouter.ai/activity) before using **Reconcile charge**. An interrupted submission without a job ID cannot be automatically recovered.
 - The server binds to 127.0.0.1 and has no login. Use it only on a trusted Mac. Paid runs send your prompt, settings and any starting image through OpenRouter to the provider. The API key stays server-side. Keep the entire ignored `data/` folder private and backed up. It contains the SQLite history, original inputs and downloaded MP4 files. Sample favorites use browser storage.
 - [OpenRouter video API](https://openrouter.ai/docs/guides/overview/multimodal/video-generation) and [key limits](https://openrouter.ai/docs/api/reference/limits).
@@ -41,6 +42,16 @@ Without a key the app uses the public video catalog and four bundled five-second
 3. **Review experiment** shows each estimate and the total. One confirmation authorizes one independent request per model. A partial failure can still incur charges on other jobs. Check experiment history before repeating an interrupted batch.
 4. Results get randomized letters that survive reloads. Play together, heart favorites and choose **Reveal models** to see model names, costs and settings. This also makes clips visible in Library and Create. Hiding names again affects only the comparison view. Blind viewing is a UI preference, not a security boundary.
 5. Find previous batches under **Experiment history**. After reveal, **Rerun in Create** copies the prompt, image and settings for a separate reviewed generation.
+
+### After an interrupted experiment
+
+After the price and budget recheck, Video Store saves the full approved lineup and randomized letters together before sending the first generation request. Open **Experiment history** to see how far it got. Restarting never submits new work.
+
+- **Never sent** means the app stopped before that request began. Its reservation is released.
+- **Submission uncertain** means the app began submission but saved no provider job ID. The request may have been accepted, even if the response never arrived. The estimate stays held. Check OpenRouter activity before repeating it. After reveal, use **View details → Reconcile charge** only when you know the final amount.
+- **Pending** jobs with a saved polling URL resume status checks with the key configured. **Completed** clips stay saved.
+
+**Use setup** copies the whole lineup, including successful requests. Choose the models you want to run again, review a fresh quote and confirm. Older experiments retain their recorded letters. Missing entries from older interrupted batches cannot be reconstructed.
 
 ### Repeat a blind test
 
@@ -95,6 +106,20 @@ Open a poster to watch, read generation details, or check collections. Create a 
 
 The earlier Library tools live under **Store → Vibe search** and **Keywords**, including demo history, prompt reuse and reactions. See [Architecture and roadmap](ARCHITECTURE.md) for storage and backup details.
 
+### Check and repair the archive
+
+Run `npm run check:library` from the project directory to inspect `data/`. To check a disposable copy and save just the JSON, use `npm run --silent check:library -- "/path/to/copied/data" > report.json`. Choose a quiet copy for consistent results. A scan during an upload can see temporary files.
+
+The command opens the existing history database read-only. It never starts the server, contacts a provider, connects to a vault or repairs files. It checks imports, renders, media, posters, root download parts, collection links, image ancestry, title sources, revisions and embedded PNG plates. Preview caches, models and personal notes are outside its scope.
+
+- **Confirmed problems** include missing originals or posters, SHA-256 or size mismatches, broken links and invalid title plates. Exit code 1 indicates a problem or command failure. Check stderr if no report was produced.
+- **Evidence limits** appear separately. `verified` lists matching hashes. `noDigest` includes generated movies, renders and older frames without recorded hashes. `unverified` flags unreadable or ambiguous records and paths (exit 2 if there are no confirmed problems). `unregistered` lists files to investigate, including possible interrupted work. The checker never deletes them. Exit 0 can still include files without hashes or registration.
+- The scan checks plate dimensions, PNG structure and chunk checksums. It does not play every movie or verify the visual contents of posters. Older titles without typography need no plate.
+
+To restore a missing **import**, select the same bytes in **Store → Import**, then choose **Restore original**. Cancel leaves the file missing. The server checks the SHA-256 again and publishes only into an empty path. The original ID, name, time, favorite, notes, lineage and collections stay intact. If the upload is interrupted, reimport to check whether it finished. Different bytes imported normally become a separate asset. Investigate conflicts and unregistered files against a backup before moving anything.
+
+For a missing poster, open the asset and choose **Regenerate missing poster**. Imported originals must match their digest. For renders and generated movies the repair checks available size data and decodes the video first. This cannot establish historical byte identity without a hash. Existing posters are never replaced. Run the check again after repair.
+
 ## Midjourney references
 
 Download your stills and import them in Store. Open an image, choose **Midjourney** as Source, paste the full prompt with parameters, add notes and save. Search by prompt or notes, or choose **Midjourney** in the media filter. Source is set individually. Copy prompt preserves the original text. **Use as first frame** keeps the current video prompt separate.
@@ -108,6 +133,10 @@ Open a generated or imported video in Store and choose **Add titles**. Enter one
 Scrub the title strip or click the monitor to play. Toggle the 5% action and 10% title guides with **Safe areas**. Guides never export. Live timing approximates the rendered frames. Use Chrome on macOS for the tested fonts and tracking. Geist Pixel Line and Square use the local fonts under ~/.vcr/VCR/assets/fonts/geist_pixel.
 
 Requires VCR with its Geist Pixel bundle, FFmpeg with libx264 and FFprobe. Set VCR_BIN to an absolute executable path to override ~/.local/bin/vcr or PATH. Tested with VCR 0.1.2. Use unrotated SDR, even dimensions up to 2,073,600 pixels, 12–60 fps and at most 30 seconds. Prefer constant frame rates. AAC-only audio streams are copied. Other audio configurations are encoded to AAC. Silent clips stay silent. Preview tokens last 30 minutes or until restart. One render runs at a time. The integration test runs when VCR_BIN is set or the default local binary exists.
+
+## Backup and recovery
+
+Run `npm run rehearse` for a complete offline rehearsal with disposable data, FFmpeg, FFprobe and VCR. The [recovery runbook](RECOVERY.md) covers private backups, verification and the separate offline viewer. Use this version of the code for those commands. The earlier checkpoint predates them.
 
 ## Phase 4 checkpoint on another Mac
 
@@ -125,4 +154,4 @@ npm run dev
 
 For ongoing development, branch from the latest master instead. Use distinct branch names for parallel changes. Push commits before switching machines.
 
-Git carries code and bundled samples. For your private library, stop the app on both machines and privately copy the entire data directory into a fresh checkout before starting it. Review data/commandcenter.txt for machine-specific paths. Configure .env separately. Keep a backup and one active library writer. Independent SQLite libraries do not merge through Git. Never commit your library or API key.
+Git carries code and bundled samples. Follow the [recovery runbook](RECOVERY.md) to transfer a private library. Keep a backup and one active writer. Independent SQLite libraries do not merge through Git. Never commit your library or API key.

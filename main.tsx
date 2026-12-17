@@ -320,7 +320,7 @@ function App() {
     if (
       !history.some(
         (x) =>
-          ["submitting", "pending"].includes(x.status) ||
+          ["queued", "submitting", "pending"].includes(x.status) ||
           (!x.demo && x.video && !x.thumbnail && !x.syncError),
       )
     )
@@ -925,7 +925,7 @@ function App() {
                 )}
                 {!c.demo &&
                   c.cost == null &&
-                  !["pending", "submitting"].includes(c.status) && (
+                  !["queued", "pending", "submitting"].includes(c.status) && (
                     <button
                       className="link"
                       onClick={() => {

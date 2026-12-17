@@ -1,3 +1,4 @@
+import { renameSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -118,6 +119,16 @@ test("archive survives reopening, preserves history and serves original bytes", 
   assert.equal(find(id).prompt, reference.prompt);
   assert.equal(find(id).notes, reference.notes);
   assert.equal(find(id).source, "Midjourney");
+  const original = join(root, "imports", id + ".png");
+  renameSync(original, join(root, "saved.png"));
+  assert.equal(
+    (await (await upload("renamed.png", bytes)).json()).missing,
+    true,
+  );
+  const restored = await upload("renamed.png&restore=" + id, bytes);
+  assert.equal((await restored.json()).restored, true);
+  assert.deepEqual(readFileSync(original), bytes);
+  assert.deepEqual(await (await fetch(url)).json(), data);
   assert.equal(find(child).parent, id);
   assert.equal(find(grandchild).parent, child);
   assert.ok(

@@ -1,10 +1,147 @@
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { Readable } from "node:stream";
+import type { ReadableStream } from "node:stream/web";
+import { pipeline } from "node:stream/promises";
+import { openHistory } from "./history.ts";
+import {
+  mkdirSync,
+  writeFileSync,
+  linkSync,
+  unlinkSync,
+  openSync,
+  createWriteStream,
+} from "node:fs";
 import { randomUUID, randomInt, createHash } from "node:crypto";
 import { budget, price, type Draft, type Clip, type Model } from "./shared.ts";
 import offline from "./catalog.json" with { type: "json" };
 const base = "https://openrouter.ai/api/v1";
 type Job = Clip & { poll?: string };
+const run = promisify(execFile);
+const maxBytes = 256 * 1024 * 1024;
+const downloadFailed = "Retry the download without generating again.";
+
+async function verifyMovie(file: string, expected: number) {
+  // Force the MP4 demuxer so a playlist or standalone image cannot pass as a movie.
+  const input = [
+    "-v",
+    "error",
+    "-protocol_whitelist",
+    "file",
+    "-f",
+    "mov",
+    "-i",
+    file,
+  ];
+  const probe = await run(
+    "ffprobe",
+    [
+      ...input,
+      "-select_streams",
+      "V:0",
+      "-show_entries",
+      "stream=width,height,duration,nb_frames",
+      "-of",
+      "json",
+    ],
+    { timeout: 15000, killSignal: "SIGKILL" },
+  );
+  const stream = JSON.parse(probe.stdout).streams?.[0];
+  if (!(stream?.width > 0 && stream.height > 0)) throw Error("Missing video");
+
+  // Decode to EOF without duplicating frames to fill gaps.
+  const decoded = await run(
+    "ffmpeg",
+    [
+      "-nostdin",
+      "-xerror",
+      "-err_detect",
+      "explode",
+      ...input,
+      "-map",
+      "0:V:0",
+      "-fps_mode",
+      "passthrough",
+      "-stats_period",
+      "120",
+      "-progress",
+      "pipe:1",
+      "-f",
+      "null",
+      "-",
+    ],
+    { timeout: 120000, killSignal: "SIGKILL" },
+  );
+  const progress = Object.fromEntries(
+    decoded.stdout
+      .trim()
+      .split("\n")
+      .map((line) => line.split("=")),
+  );
+  const frames = Number(progress.frame);
+  const seconds = Number(progress.out_time_us) / 1e6;
+  const target = Math.max(expected, Number(stream.duration) || 0);
+  if (
+    decoded.stderr ||
+    !(frames > 0) ||
+    frames < Number(stream.nb_frames) ||
+    !(seconds >= target - Math.min(0.5, target * 0.1))
+  )
+    throw Error("Incomplete video");
+}
+
+async function publishMovie(
+  dir: string,
+  job: Job,
+  res: Response,
+  signal: AbortSignal,
+  reportedDuration: unknown,
+) {
+  if (
+    res.status !== 200 ||
+    !res.body ||
+    Number(res.headers.get("content-length")) > maxBytes
+  ) {
+    await res.body?.cancel();
+    throw Error("Invalid download");
+  }
+  const temp = dir + "/" + randomUUID() + ".part";
+  const fd = openSync(temp, "wx", 0o600);
+  try {
+    await pipeline(
+      Readable.fromWeb(res.body as ReadableStream<Uint8Array>),
+      async function* (chunks) {
+        let size = 0;
+        for await (const chunk of chunks) {
+          size += chunk.byteLength;
+          if (size > maxBytes) throw Error("Movie too large");
+          yield chunk;
+        }
+      },
+      createWriteStream(temp, { fd }),
+      { signal },
+    );
+    const expected =
+      typeof reportedDuration === "number" &&
+      Number.isFinite(reportedDuration) &&
+      reportedDuration > 0
+        ? reportedDuration
+        : job.duration;
+    await verifyMovie(temp, expected);
+    const path = "/media/" + job.id + ".mp4";
+    // Atomic, same filesystem, and never replace an existing original.
+    linkSync(temp, dir + path);
+    return path;
+  } finally {
+    try {
+      unlinkSync(temp);
+    } catch (error) {
+      // A cleanup error must not undo a successful publication.
+      console.warn("Could not remove temporary download", error);
+    }
+  }
+}
+
 export function frame(value: string) {
   const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(
     value,
@@ -21,9 +158,8 @@ export function createLab(
   request = fetch,
   onVideoSaved?: () => void,
 ) {
+  const db = openHistory(dir);
   mkdirSync(dir + "/media", { recursive: true });
-  const db = new DatabaseSync(dir + "/history.sqlite");
-  db.exec("CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, body TEXT)");
   function save(j: Job) {
     db.prepare("INSERT OR REPLACE INTO jobs VALUES(?,?)").run(
       j.id,
@@ -42,7 +178,11 @@ export function createLab(
     if (!j) throw Error("Unknown clip");
     save({ ...j, ...fields });
   }
-  async function remote(url: string, payload?: object) {
+  async function remote(
+    url: string,
+    payload?: object,
+    signal = AbortSignal.timeout(60000),
+  ) {
     const u = new URL(url);
     if (
       u.protocol !== "https:" ||
@@ -53,7 +193,7 @@ export function createLab(
     )
       throw Error("Invalid provider URL.");
     const res = await request(url, {
-      signal: AbortSignal.timeout(60000),
+      signal,
       headers: {
         Authorization: "Bearer " + key,
         "Content-Type": "application/json",
@@ -175,20 +315,39 @@ export function createLab(
       const { lines } = await check(q.lines.map((l) => l.draft));
       if (lines.some((l, i) => l.estimate !== q.lines[i].estimate))
         throw Error("Price changed. Review again.");
-      if (!q.name) return await send(lines[0]);
-      const experiment = randomUUID();
-      // Lock submissions until every approved job has a durable reservation.
-      const slots = lines.map((_, i) => i);
-      for (const line of lines) {
-        const slot = slots.splice(randomInt(slots.length), 1)[0];
-        await send(line, { experiment, experimentName: q.name, slot });
+      if (!q.name) {
+        const job = prepare(lines[0]);
+        save(job);
+        await send(job, lines[0], all().length);
+        return job.id;
       }
+      const experiment = randomUUID();
+      const slots = lines.map((_, i) => i);
+      const jobs = lines.map((line) =>
+        prepare(line, {
+          experiment,
+          experimentName: q.name,
+          slot: slots.splice(randomInt(slots.length), 1)[0],
+        }),
+      );
+      const offset = all().length;
+      // Commit the entire approved lineup before any generation POST.
+      db.exec("BEGIN");
+      try {
+        for (const job of jobs) save(job);
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      for (const [i, job] of jobs.entries())
+        await send(job, lines[i], offset + i + 1);
       return experiment;
     } finally {
       submitting = false;
     }
   }
-  async function send(
+  function prepare(
     { draft, estimate }: Line,
     group?: Pick<Clip, "experiment" | "experimentName" | "slot">,
   ) {
@@ -201,7 +360,7 @@ export function createLab(
       at: Date.now(),
       demo: !key,
       estimate,
-      status: "submitting",
+      status: "queued",
     };
     if (image) {
       const f = frame(image);
@@ -209,17 +368,19 @@ export function createLab(
       job.image = "/media/" + id + "." + f.ext;
       writeFileSync(dir + job.image, f.bytes);
     }
+    return job;
+  }
+  async function send({ id }: Job, { draft }: Line, sample: number) {
     if (!key) {
-      save({
-        ...job,
+      update(id, {
         status: "completed",
-        video: "/samples/" + ((all().length + 1) % 4) + ".mp4",
+        video: "/samples/" + (sample % 4) + ".mp4",
         cost: 0,
       });
       onVideoSaved?.();
-      return id;
+      return;
     }
-    save(job);
+    const { image, ...params } = draft;
     const data: Record<string, unknown> = { ...params };
     if (!models.find((m) => m.id === params.model)?.generate_audio)
       delete data.generate_audio;
@@ -231,6 +392,8 @@ export function createLab(
           image_url: { url: image },
         },
       ];
+    // From this commit until the poll URL is durable, acceptance is uncertain.
+    update(id, { status: "submitting" });
     try {
       const result = await (await remote(base + "/videos", data)).json();
       if (!result.polling_url) throw Error("Missing job ID");
@@ -250,7 +413,6 @@ export function createLab(
             },
       );
     }
-    return id;
   }
   function reveal(id: string) {
     if (!id) throw Error("Missing experiment");
@@ -266,7 +428,13 @@ export function createLab(
     }
   }
   for (const j of all())
-    if (j.status === "submitting")
+    if (j.status === "queued")
+      update(j.id, {
+        status: "never sent",
+        cost: 0,
+        note: "Interrupted before submission. No charge. Review and confirm a new run to generate.",
+      });
+    else if (j.status === "submitting")
       update(j.id, {
         status: "unknown",
         note: "Interrupted submission. Check OpenRouter activity. Estimate held.",
@@ -282,35 +450,46 @@ export function createLab(
         const cost = result.usage?.cost;
         const fields: Partial<Job> = {
           status,
-          cost:
-            typeof cost === "number" && Number.isFinite(cost) && cost >= 0
-              ? cost
-              : j.cost,
           note: undefined,
         };
+        if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0)
+          fields.cost = cost;
         if (status === "completed") {
           try {
-            const res = await remote(result.unsigned_urls[0]);
-            const bytes = Buffer.from(await res.arrayBuffer());
-            if (
-              !bytes.length ||
-              res.headers.get("content-type")?.includes("text/")
-            )
-              throw Error();
-            const path = "/media/" + j.id + ".mp4";
-            writeFileSync(dir + "/" + j.id + ".part", bytes);
-            renameSync(dir + "/" + j.id + ".part", dir + path);
-            fields.video = path;
+            // Persist billing before network or disk work, including across interruption.
+            if (fields.cost !== undefined) {
+              update(j.id, { cost: fields.cost });
+              delete fields.cost;
+            }
+            const signal = AbortSignal.timeout(60000);
+            const res = await remote(
+              result.unsigned_urls[0],
+              undefined,
+              signal,
+            );
+            fields.video = await publishMovie(
+              dir,
+              j,
+              res,
+              signal,
+              result.duration,
+            );
           } catch {
             fields.status = "download failed";
-            fields.note = "Retry the download without generating again.";
+            fields.note = downloadFailed;
           }
         }
         update(j.id, fields);
         if (fields.video) onVideoSaved?.();
-      } else update(j.id, { status: "pending", note: undefined });
+      } else if (j.status !== "download failed")
+        update(j.id, { status: "pending", note: undefined });
     } catch {
-      update(j.id, { note: "Could not check status. Will retry." });
+      update(j.id, {
+        note:
+          j.status === "download failed"
+            ? downloadFailed
+            : "Could not check status. Will retry.",
+      });
     } finally {
       active.delete(j.id);
     }
@@ -353,7 +532,7 @@ export function createLab(
       !j ||
       j.demo ||
       j.cost !== undefined ||
-      ["pending", "submitting"].includes(j.status) ||
+      ["queued", "pending", "submitting"].includes(j.status) ||
       !Number.isFinite(cost) ||
       cost < 0
     )

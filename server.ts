@@ -2,29 +2,54 @@ import { archive } from "./archive.ts";
 import { createVibes } from "./vibes.ts";
 import express from "express";
 import { createMemory } from "./memory.ts";
-import { existsSync, readFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { existsSync, readFileSync, realpathSync, lstatSync } from "node:fs";
 import { createLab } from "./lab.ts";
-if (existsSync(".env")) process.loadEnvFile();
-const key = process.env.VIDEO_LAB_KEY?.trim() || "";
+const recovery = process.argv[2] === "--recovery";
+function recoveryCopy() {
+  const path = process.argv[3];
+  if (!path || !existsSync(resolve(path, "history.sqlite")))
+    throw Error("Specify a restored copy containing history.sqlite.");
+  const copy = realpathSync(path);
+  const normal = resolve("data");
+  if (copy === normal || copy.startsWith(normal + sep))
+    throw Error("Use a separate restored copy outside the app data directory.");
+  const history = lstatSync(resolve(copy, "history.sqlite"));
+  if (!history.isFile() || history.nlink !== 1 || !history.size)
+    throw Error("Recovery needs an independent copy of history.sqlite.");
+  for (const name of ["imports", "media", "renders", "posters", "title-cache"]) {
+    const folder = resolve(copy, name);
+    if (existsSync(folder) && !lstatSync(folder).isDirectory())
+      throw Error("Use independent media folders in the restored copy.");
+  }
+  return copy;
+}
+const root = recovery ? recoveryCopy() : "data";
+if (!recovery && existsSync(".env")) process.loadEnvFile();
+const key = recovery ? "" : process.env.VIDEO_LAB_KEY?.trim() || "";
+const provider: typeof fetch = recovery
+  ? async () => {
+      throw Error("Provider disabled during recovery.");
+    }
+  : fetch;
 const libraries = new Set<express.Response>();
-const lab = createLab("data", key, fetch, () => {
+const lab = createLab(root, key, provider, () => {
   for (const res of libraries) if (!res.destroyed) res.write("data: saved\n\n");
 });
 const memory = createMemory(
-  "data",
-  existsSync("data/commandcenter.txt")
+  root,
+  !recovery && existsSync("data/commandcenter.txt")
     ? readFileSync("data/commandcenter.txt", "utf8").trim()
     : undefined,
 );
-const vibes = createVibes(memory.cues);
+const vibes = createVibes(memory.cues, !recovery);
 async function syncHistory() {
   for (const c of lab.history().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)))
     await memory.ensure(c);
   void vibes.sync(lab.history());
 }
 const app = express();
-const port = 4317,
-  host = "127.0.0.1:" + port;
+let host = "";
 app.use((req, res, next) => {
   if (
     req.headers.host !== host ||
@@ -42,7 +67,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "12mb" }));
-app.use("/api/archive", archive("data"));
+app.use("/api/archive", archive(root));
 app.get("/api/vibes", (_, res) => res.json(vibes.status(lab.history())));
 app.post("/api/vibes", async (req, res) =>
   res.json(await vibes.search(lab.history(), req.body)),
@@ -59,8 +84,30 @@ app.get("/api/library-events", (_, res) => {
   });
 });
 app.get("/api/history", (_, res) =>
-  res.json(lab.history().map((c) => ({ ...c, ...memory.info(c.id) }))),
+  res.json(
+    lab.history().map((c) => ({
+      ...c,
+      ...memory.info(c.id),
+      ...(c.experiment && !c.revealed
+        ? { model: undefined, cost: undefined, estimate: undefined }
+        : {}),
+    })),
+  ),
 );
+// Reuse the lineup without sending any link between models and blind slots.
+app.post("/api/experiment-setup", (req, res) => {
+  const id = req.body.id;
+  if (!id) throw Error("Missing experiment");
+  const runs = lab
+    .history()
+    .filter((c) => c.experiment === id)
+    .map(({ model, resolution, duration, generate_audio }) => ({
+      model, resolution, duration, generate_audio,
+    }))
+    .sort((a, b) => a.model.localeCompare(b.model));
+  if (!runs.length) throw Error("Unknown experiment");
+  res.json(runs);
+});
 app.get("/api/budget", async (_, res) => {
   try {
     res.json(await lab.balance());
@@ -98,7 +145,7 @@ app.post("/api/retry", async (req, res) => {
   await syncHistory();
   res.json(true);
 });
-app.use("/media", express.static("data/media"));
+app.use("/media", express.static(resolve(root, "media")));
 app.use(express.static("dist"));
 app.use(((err, req, res, next) =>
   res.status(400).json({
@@ -107,9 +154,12 @@ app.use(((err, req, res, next) =>
         ? err.message
         : "Request failed.",
   })) as express.ErrorRequestHandler);
-app.listen(port, "127.0.0.1", (error) => {
+const server = app.listen(recovery ? 0 : 4317, "127.0.0.1", (error) => {
   if (error) throw error;
-  console.log("Video Store http://" + host);
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error("No local port.");
+  host = "127.0.0.1:" + address.port;
+  console.log((recovery ? "Offline recovery" : "Video Store") + " http://" + host);
   async function poll() {
     await lab.tick();
     await syncHistory();

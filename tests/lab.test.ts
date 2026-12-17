@@ -1,6 +1,15 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import {
+  readdirSync,
+  writeFileSync,
+  unlinkSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import catalog from "../catalog.json" with { type: "json" };
 import { defaults, price, budget, type Clip, type Model } from "../shared.ts";
@@ -44,6 +53,27 @@ test("monthly rollover retains uncertain holds, skips demo and enforces key cap"
   assert.throws(() => budget([], { ...info, limit: 21 }));
   assert.throws(() => budget([], { ...info, limit_reset: "daily" }));
 });
+function movie(seconds: number) {
+  return execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=64x64:rate=12",
+    "-t",
+    String(seconds),
+    "-c:v",
+    "libx264",
+    "-movflags",
+    "frag_keyframe+empty_moov",
+    "-f",
+    "mp4",
+    "pipe:1",
+  ]);
+}
+const original = movie(2);
+const success = () => new Response(new Uint8Array(original));
 function suite(t: import("node:test").TestContext) {
   const dir = mkdtempSync(tmpdir() + "/videolab-");
   const state = {
@@ -51,6 +81,9 @@ function suite(t: import("node:test").TestContext) {
     notifications: 0,
     remaining: 20,
     broken: false,
+    content: success,
+    duration: undefined as number | undefined,
+    cost: 0.095 as number | undefined,
     unknown: false,
     offline: false,
     model: structuredClone(wan),
@@ -80,13 +113,12 @@ function suite(t: import("node:test").TestContext) {
     if (u.endsWith("/abc"))
       return Response.json({
         status: state.status,
-        usage: { cost: 0.095 },
+        duration: state.duration,
+        usage: { cost: state.cost },
         unsigned_urls: [u + "/content?index=0"],
       });
     assert.ok(u.endsWith("/content?index=0"));
-    return new Response(new Uint8Array([1, 2, 3]), {
-      status: state.broken ? 503 : 200,
-    });
+    return state.broken ? new Response(null, { status: 503 }) : state.content();
   };
   const open = () =>
     createLab(dir, "mock", remote, () => state.notifications++);
@@ -121,7 +153,7 @@ test("confirmation is single use, pending job survives restart, image and clip p
   const c = resumed.history()[0];
   assert.equal(c.cost, 0.095);
   assert.equal(c.favorite, true);
-  assert.equal(readFileSync(dir + c.video).length, 3);
+  assert.deepEqual(readFileSync(dir + c.video), original);
   assert.equal(
     readFileSync(dir + c.image).toString("base64"),
     image.split(",")[1],
@@ -306,3 +338,75 @@ test("Seedance 2.0 quote matches the recorded square laundromat charge and enfor
   await assert.rejects(lab.quote(input));
   assert.equal(state.posts.length, 0);
 });
+
+for (const [name, content] of Object.entries({
+  "three bytes": () => new Response(new Uint8Array([1, 2, 3])),
+  "empty body": () => new Response(""),
+  "HTTP 200 JSON": () => Response.json({ error: "unavailable" }),
+  "broken MP4": () =>
+    new Response(new Uint8Array(original.subarray(0, original.length * 0.65))),
+  "decodable but short movie": () => new Response(new Uint8Array(movie(1))),
+  "oversized response": () =>
+    new Response("x", { headers: { "content-length": "300000000" } }),
+  "shorter than reported": success,
+  "publication collision": success,
+  "write failure": success,
+})) {
+  test(name + " stays recoverable across restart", async (t) => {
+    const { lab, state, dir, restart } = suite(t);
+    const id = await lab.submit((await lab.quote(draft)).token);
+    const media = dir + "/media";
+    const target = media + "/" + id + ".mp4";
+    writeFileSync(dir + "/" + id + ".part", "unrelated");
+    state.content = content;
+    if (name === "shorter than reported") state.duration = 4;
+    if (name === "publication collision") {
+      writeFileSync(target, "existing original");
+      state.cost = undefined;
+    }
+    let writes = 0;
+    if (name === "write failure") {
+      t.mock.method(fs, "write", (...args: any[]) => {
+        writes++;
+        args.at(-1)(Object.assign(Error("disk full"), { code: "ENOSPC" }));
+      });
+    }
+    await lab.tick();
+    t.mock.restoreAll();
+    if (name === "write failure") assert.equal(writes, 1);
+    const [failed] = lab.history();
+    assert.equal(failed.status, "download failed");
+    assert.equal(failed.video, undefined);
+    assert.match(failed.note!, /Retry the download without generating again/);
+    assert.equal(failed.cost, state.cost);
+    assert.equal(
+      (await lab.balance()).held,
+      state.cost === undefined ? 0.1 : 0,
+    );
+    if (name === "publication collision") {
+      assert.equal(readFileSync(target, "utf8"), "existing original");
+      unlinkSync(target);
+    }
+    assert.deepEqual(readdirSync(media), []);
+    assert.deepEqual(
+      readdirSync(dir).filter((f) => f.endsWith(".part")),
+      [id + ".part"],
+    );
+    const resumed = restart();
+    state.content = success;
+    state.duration = undefined;
+    state.cost = undefined;
+    await resumed.tick();
+    assert.equal(state.notifications, 0);
+    await resumed.retry(id);
+    assert.equal(state.posts.length, 1);
+    assert.equal(resumed.history().length, 1);
+    const [saved] = resumed.history();
+    assert.equal(saved.id, id);
+    assert.equal(saved.status, "completed");
+    assert.equal(saved.cost, failed.cost);
+    assert.deepEqual(readdirSync(media), [id + ".mp4"]);
+    assert.deepEqual(readFileSync(dir + saved.video), original);
+    assert.equal(state.notifications, 1);
+  });
+}

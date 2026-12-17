@@ -11,7 +11,7 @@ export type Hit = {
   cue: number;
 };
 type Reply = { ok?: boolean; ready?: boolean; results?: Hit[] };
-export function createVibes(cues: (clip: Clip) => string[]) {
+export function createVibes(cues: (clip: Clip) => string[], enabled = true) {
   let child: ChildProcess | undefined;
   let serial = Promise.resolve();
   const indexed = new Map<string, string>();
@@ -19,7 +19,7 @@ export function createVibes(cues: (clip: Clip) => string[]) {
   const pending = new Set<string>();
   let offline = false;
   const installed = () =>
-    [
+    enabled && [
       "clip-vit-base-patch32/onnx/vision_model_quantized.onnx",
       "clip-vit-base-patch32/onnx/text_model_quantized.onnx",
       "all-MiniLM-L6-v2/onnx/model_quantized.onnx",

@@ -1,12 +1,10 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { makePoster } from "./posters.ts";
 import {
   appendFileSync,
   existsSync,
   readFileSync,
   writeFileSync,
   mkdirSync,
-  renameSync,
   copyFileSync,
   constants,
   lstatSync,
@@ -14,7 +12,6 @@ import {
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Clip } from "./shared.ts";
-const run = promisify(execFile);
 const root = "Knowledge/Creative Library";
 const indexName = "Creative Library.md";
 const stamp = (at: number) =>
@@ -211,29 +208,12 @@ export function createMemory(dir: string, vault?: string) {
     try {
       const thumb = join(media, c.id + ".jpg");
       if (!existsSync(thumb)) {
-        const temp = thumb + ".tmp.jpg";
-        await run(
-          "ffmpeg",
-          [
-            "-loglevel",
-            "error",
-            "-nostdin",
-            "-y",
-            "-ss",
-            String(Math.max(0.1, c.duration / 2)),
-            "-i",
-            join(media, c.id + ".mp4"),
-            "-frames:v",
-            "1",
-            "-vf",
-            "scale=640:640:force_original_aspect_ratio=decrease",
-            "-q:v",
-            "3",
-            temp,
-          ],
-          { timeout: 20000 },
+        await makePoster(
+          join(media, c.id + ".mp4"),
+          thumb,
+          "mov",
+          Math.max(0.1, c.duration / 2),
         );
-        renameSync(temp, thumb);
       }
       snapshot.thumbnail = "/media/" + c.id + ".jpg";
       snapshot.noteUrl = publish(c, thumb);

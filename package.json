@@ -6,7 +6,10 @@
     "test": "tsx --test tests/*.test.ts",
     "dev": "vite build && tsx server.ts",
     "build": "tsc --noEmit && vite build",
-    "setup:vibes": "node setup-vibes.mjs"
+    "setup:vibes": "node setup-vibes.mjs",
+    "check:library": "tsx check-library.ts",
+    "rehearse": "tsx --test tests/restore.test.ts",
+    "recovery": "tsx server.ts --recovery"
   },
   "type": "module",
   "dependencies": {

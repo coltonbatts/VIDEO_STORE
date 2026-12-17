@@ -1,9 +1,11 @@
+import { digest, fileInfo } from "./library.ts";
+import { makePoster } from "./posters.ts";
 import { installTitles } from "./titles.ts";
 import express from "express";
-import { DatabaseSync } from "node:sqlite";
-import { randomUUID, createHash } from "node:crypto";
+import { openHistory } from "./history.ts";
+import { createHash } from "node:crypto";
 import { createWriteStream, mkdirSync } from "node:fs";
-import { unlink, link } from "node:fs/promises";
+import { unlink, link, mkdtemp, rmdir } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { resolve } from "node:path";
 import { execFile } from "node:child_process";
@@ -34,18 +36,7 @@ const formats: Record<string, [string, string, string]> = {
   webm: ["video", "matroska", "vp8|vp9|av1"],
 };
 export function archive(root: string) {
-  const db = new DatabaseSync(resolve(root, "history.sqlite"));
-  db.exec(`PRAGMA foreign_keys=ON;
- BEGIN IMMEDIATE;
- CREATE TABLE IF NOT EXISTS imports(id TEXT PRIMARY KEY,name TEXT NOT NULL,ext TEXT,kind TEXT,at INTEGER,bytes INTEGER,width INTEGER,height INTEGER,duration REAL,codec TEXT,favorite INTEGER DEFAULT 0);
- CREATE TABLE IF NOT EXISTS collections(id INTEGER PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE NOT NULL);
- CREATE TABLE IF NOT EXISTS members(collection INTEGER REFERENCES collections(id),asset TEXT NOT NULL,PRIMARY KEY(collection,asset));
- CREATE TABLE IF NOT EXISTS image_details(
-   asset TEXT PRIMARY KEY REFERENCES imports(id),
-   source TEXT NOT NULL, prompt TEXT NOT NULL, notes TEXT NOT NULL,
-   parent TEXT REFERENCES imports(id), revision INTEGER NOT NULL);
- CREATE INDEX IF NOT EXISTS image_parent ON image_details(parent);
- COMMIT;`);
+  const db = openHistory(root);
   const dir = resolve(root, "imports"),
     cache = resolve(root, "posters");
   for (const path of [dir, cache]) mkdirSync(path, { recursive: true });
@@ -132,6 +123,45 @@ export function archive(root: string) {
     db.prepare("UPDATE imports SET favorite=? WHERE id=?").run(+!!favorite, id);
     res.json(true);
   });
+  router.post("/poster", async ({ body: { id } }, res) => {
+    if (typeof id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(id))
+      throw Error("Invalid asset.");
+    const row = db.prepare("SELECT * FROM imports WHERE id=?").get(id);
+    if (row) {
+      const render = row.kind === "render",
+        ext = render ? "mp4" : String(row.ext);
+      if (
+        !Object.hasOwn(formats, ext) ||
+        (!render && !/^[a-f0-9]{64}$/.test(id))
+      )
+        throw Error("Cannot verify this original.");
+      await makePoster(
+        resolve(root, render ? "renders" : "imports", id + "." + ext),
+        resolve(cache, id + ".jpg"),
+        formats[ext][1],
+        Math.min(Number(row.duration) / 3, 1) || 0,
+        { hash: render ? undefined : id, bytes: Number(row.bytes) },
+      );
+    } else {
+      const job = db.prepare("SELECT body FROM jobs WHERE id=?").get(id);
+      const c = job && JSON.parse(String(job.body));
+      if (
+        !c ||
+        c.demo ||
+        c.status !== "completed" ||
+        c.video !== "/media/" + id + ".mp4"
+      )
+        throw Error("Unknown movie.");
+      await makePoster(
+        resolve(root, "media", id + ".mp4"),
+        resolve(root, "media", id + ".jpg"),
+        "mov",
+        Math.max(0.1, c.duration / 2),
+        {},
+      );
+    }
+    res.json(true);
+  });
   let busy = false;
   router.post("/import", async (req, res) => {
     const name = String(req.query.name ?? "")
@@ -156,9 +186,16 @@ export function archive(root: string) {
       throw Error("Choose an image up to 8 MB or video up to 2 GB.");
     if (busy) throw Error("Another import is running. Try again shortly.");
     busy = true;
-    const temp = resolve(dir, randomUUID()),
-      poster = resolve(cache, randomUUID() + ".jpg");
+    let staging: string | undefined;
     try {
+      if (
+        !(await fileInfo(dir))?.isDirectory() ||
+        !(await fileInfo(cache))?.isDirectory()
+      )
+        throw Error("Check the archive folders before importing.");
+      staging = await mkdtemp(resolve(dir, ".upload-"));
+      const temp = resolve(staging, "original"),
+        poster = resolve(staging, "poster.jpg");
       const hash = createHash("sha256");
       await pipeline(
         req,
@@ -171,8 +208,34 @@ export function archive(root: string) {
         createWriteStream(temp, { flags: "wx" }),
       );
       const id = hash.digest("hex");
-      if (db.prepare("SELECT id FROM imports WHERE id=?").get(id))
-        return res.json({ id, duplicate: true });
+      const existing = db
+        .prepare("SELECT ext,kind,bytes FROM imports WHERE id=?")
+        .get(id);
+      const restore = req.query.restore;
+      if (restore !== undefined && (restore !== id || !existing))
+        throw Error("The selected bytes do not match this archive entry.");
+      if (existing) {
+        const suffix = String(existing.ext);
+        if (
+          existing.kind === "render" ||
+          !Object.hasOwn(formats, suffix) ||
+          (existing.bytes && existing.bytes !== bytes)
+        )
+          throw Error("Conflicting archive record. Nothing changed.");
+        const path = resolve(dir, id + "." + suffix);
+        const info = await fileInfo(path);
+        if (info) {
+          if (!info.isFile() || (await digest(path)) !== id)
+            throw Error(
+              "Conflicting original. Nothing replaced. Check the library.",
+            );
+          return res.json({ id, duplicate: true });
+        }
+        if (restore === undefined) return res.json({ id, missing: true });
+        // The expected ID binds consent to these exact bytes. Never replace a race winner.
+        await link(temp, path);
+        return res.json({ id, restored: true });
+      }
       const input = [
         "-v",
         "error",
@@ -263,7 +326,13 @@ export function archive(root: string) {
       res.json({ id, duplicate: false });
     } finally {
       busy = false;
-      await Promise.allSettled([unlink(temp), unlink(poster)]);
+      if (staging) {
+        await Promise.allSettled([
+          unlink(resolve(staging, "original")),
+          unlink(resolve(staging, "poster.jpg")),
+        ]);
+        await rmdir(staging).catch(() => {});
+      }
     }
   });
   router.get("/:id/:variant", (req, res) => {

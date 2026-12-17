@@ -109,6 +109,8 @@ export function Store({
     [message, say] = useState(""),
     [busy, wait] = useState(false),
     [missing, fail] = useState(false);
+  const [repairs, offer] = useState<Record<string, File>>({});
+  const [posters, markPoster] = useState<Record<string, string>>({});
   const [draft, edit] = useState<Reference>(),
     [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -203,26 +205,99 @@ export function Store({
     else await refresh();
     if (!active) pick(id);
   }
+  async function upload(file: File, parent = "", restore = "") {
+    const response = await fetch(
+      "/api/archive/import?name=" +
+        encodeURIComponent(file.name) +
+        (parent ? "&parent=" + parent : "") +
+        (restore ? "&restore=" + restore : ""),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      },
+    );
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error);
+    return result;
+  }
+  function dismissRepair(id: string) {
+    offer((previous) => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }
+  async function restoreOriginal(id: string, file: File) {
+    wait(true);
+    try {
+      const result = await upload(file, "", id);
+      if (!result.restored && !result.duplicate)
+        throw Error("Could not restore the original.");
+      dismissRepair(id);
+      fail(false);
+      say(
+        result.restored
+          ? "Original restored. Details and collection links unchanged."
+          : "Original already verified.",
+      );
+    } catch (e) {
+      report(e);
+    } finally {
+      wait(false);
+    }
+  }
+  function repairOptions() {
+    return Object.entries(repairs).map(([id, file]) => (
+      <div key={id} className="storeInfo">
+        <span>
+          {file.name} matches a missing original. Restore it with these exact
+          bytes?
+        </span>
+        <button
+          className="ink"
+          disabled={busy}
+          onClick={() => restoreOriginal(id, file)}
+        >
+          Restore original
+        </button>
+        <button disabled={busy} onClick={() => dismissRepair(id)}>
+          Cancel
+        </button>
+      </div>
+    ));
+  }
+  async function rebuild(a: Asset) {
+    wait(true);
+    try {
+      await api("archive/poster", { id: a.id });
+      const src = a.file ? a.poster : "/media/" + a.id + ".jpg";
+      markPoster((prev) => ({
+        ...prev,
+        [a.id]: src + "?rebuilt=" + Date.now(),
+      }));
+      say("Poster regenerated.");
+    } catch (e) {
+      report(e);
+    } finally {
+      wait(false);
+    }
+  }
   async function add(files: File[], parent = "") {
     if (!files.length || busy) return;
     wait(true);
     const errors: string[] = [];
-    let duplicates = 0;
+    let duplicates = 0,
+      missingCount = 0;
     for (const [i, file] of files.entries()) {
       say("Importing " + (i + 1) + " of " + files.length + " · " + file.name);
       try {
-        const response = await fetch(
-          "/api/archive/import?name=" +
-            encodeURIComponent(file.name) +
-            (parent ? "&parent=" + parent : ""),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/octet-stream" },
-            body: file,
-          },
-        );
-        const result = await response.json();
-        if (!response.ok) throw Error(result.error);
+        const result = await upload(file, parent);
+        if (result.missing) {
+          missingCount++;
+          offer((prev) => ({ ...prev, [result.id]: file }));
+          continue;
+        }
         if (result.duplicate) {
           duplicates++;
           if (parent) continue;
@@ -244,7 +319,7 @@ export function Store({
     }
     say(
       [
-        files.length - errors.length - duplicates + " imported",
+        files.length - errors.length - duplicates - missingCount + " imported",
         duplicates
           ? duplicates +
             (parent
@@ -422,6 +497,7 @@ export function Store({
         </span>
         <span role="status">{message || "Drop images or videos here"}</span>
       </div>
+      {!active && repairOptions()}
       {data && !visible.length && (
         <p>
           {assets.length
@@ -439,7 +515,12 @@ export function Store({
                 open(a.id);
               }}
             >
-              <img loading="lazy" src={a.poster} alt={a.name} />
+              <img
+                loading="lazy"
+                src={posters[a.id] || a.poster}
+                alt={a.name}
+                onError={() => markPoster((prev) => ({ ...prev, [a.id]: "" }))}
+              />
               <span>
                 {a.kind === "Images"
                   ? a.file?.parent
@@ -511,6 +592,12 @@ export function Store({
                   {active.file &&
                     " · " + (active.file.bytes / 1048576).toFixed(2) + " MB"}
                 </p>
+                {(posters[active.id] === "" ||
+                  (!active.poster && !posters[active.id])) && (
+                  <button disabled={busy} onClick={() => rebuild(active)}>
+                    Regenerate missing poster
+                  </button>
+                )}
                 {c && (
                   <>
                     <p>
@@ -654,6 +741,7 @@ export function Store({
               )}
             </div>
             <div role="status">{message}</div>
+            {repairOptions()}
             {!!lineage.length && (
               <div className="family">
                 <strong>Lineage</strong>

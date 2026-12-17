@@ -161,12 +161,6 @@ export function composition(
 }
 
 export function installTitles(router: Router, db: DatabaseSync, root: string) {
-  db.exec(
-    `CREATE TABLE IF NOT EXISTS titles(asset TEXT PRIMARY KEY REFERENCES imports(id),source TEXT NOT NULL,previous TEXT REFERENCES titles(asset),settings TEXT NOT NULL,manifest TEXT NOT NULL,metadata TEXT NOT NULL)`,
-  );
-  db.exec(
-    "CREATE TABLE IF NOT EXISTS title_plates(asset TEXT PRIMARY KEY REFERENCES titles(asset),png BLOB NOT NULL)",
-  );
   for (const face of ["Line", "Square"]) {
     const file = join(
       homedir(),

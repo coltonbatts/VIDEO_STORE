@@ -249,13 +249,30 @@ function Results({
                 />
               ) : (
                 <div className="placeholder">
-                  {c.status}
+                  {c.status === "unknown"
+                    ? "Submission uncertain"
+                    : c.status === "never sent"
+                      ? "Never sent"
+                      : c.status}
                   {c.status === "download failed" && (
                     <button onClick={() => action("retry", { id: c.id })}>
                       Retry download
                     </button>
                   )}
                 </div>
+              )}
+              {c.status === "never sent" && (
+                <p>
+                  No charge. A new run needs a fresh review and confirmation.
+                </p>
+              )}
+              {c.status === "unknown" && (
+                <p>
+                  No job ID was saved. OpenRouter may have accepted the request.
+                  {c.cost == null
+                    ? " Estimate held. Check OpenRouter activity before starting another run."
+                    : " Charge reconciled."}
+                </p>
               )}
               <Reaction clip={c} label={label} refresh={reload} />
               {!blind && (
@@ -346,6 +363,10 @@ export function Experiment({
     warn("");
     try {
       const first = group[0];
+      const runs: Pick<
+        Draft,
+        "model" | "duration" | "resolution" | "generate_audio"
+      >[] = await api("experiment-setup", { id: first.experiment });
       let source: string | undefined;
       if (first.image) {
         const res = await fetch(first.image);
@@ -359,10 +380,10 @@ export function Experiment({
       resetStyle((n) => n + 1);
       frame(source);
       aspect(first.aspect_ratio);
-      pick(group.map((c) => c.model).sort());
+      pick(runs.map((c) => c.model).sort());
       change(
         Object.fromEntries(
-          group.map(({ model, resolution, duration, generate_audio }) => [
+          runs.map(({ model, resolution, duration, generate_audio }) => [
             model,
             { resolution, duration, generate_audio },
           ]),
@@ -723,7 +744,9 @@ export function Experiment({
       )}
       {groups.map((id) => {
         const group = history.filter((c) => c.experiment === id),
-          x = group[0];
+          x = group[0],
+          unsent = group.filter((c) => c.status === "never sent").length,
+          uncertain = group.filter((c) => c.status === "unknown").length;
         if (!group.some((c) => matches(c, query))) return null;
         return (
           <div className="historyEntry" key={id}>
@@ -734,6 +757,8 @@ export function Experiment({
                 <small>
                   {new Date(x.at).toLocaleString()} ·{" "}
                   {group.filter((c) => c.video).length} of {group.length} ready
+                  {unsent > 0 && ` · ${unsent} never sent`}
+                  {uncertain > 0 && ` · ${uncertain} uncertain`}
                 </small>
               </span>
               <ArrowRight />

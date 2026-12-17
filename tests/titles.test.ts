@@ -1,3 +1,4 @@
+import { checkLibrary } from "../library.ts";
 import { presets } from "../typography.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -158,6 +160,15 @@ test(
       assert.ok(frame("0.5").some((x) => x > 120));
       assert.ok(!frame("0").some((x) => x > 120));
     }
+    const report = await checkLibrary(root);
+    assert.deepEqual(report.invalidPlates, []);
+    assert.deepEqual(report.brokenReferences, []);
+    assert.deepEqual(report.missingOriginals, []);
+    assert.deepEqual(report.missingPosters, ["media/original.jpg"]);
+    const poster = join(root, "posters", id + ".jpg");
+    renameSync(poster, join(root, "saved-poster.jpg"));
+    await post("../poster", { id });
+    assert.ok(readFileSync(poster).length);
     assert.deepEqual(readFileSync(src), original);
   },
 );
