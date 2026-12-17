@@ -113,6 +113,15 @@ export function StyleInput({
 }
 export const compose = (prompt: string, style: string) =>
   [prompt.trim(), style.trim()].filter(Boolean).join("\n\n");
+export type ExperimentDraft = {
+  prompt: string;
+  image?: string;
+  name?: string;
+  style?: string;
+  settings?: Record<string, Partial<Draft>>;
+  selection?: string[];
+  ratio?: string;
+};
 type Props = {
   models: Model[];
   history: Clip[];
@@ -122,7 +131,8 @@ type Props = {
   reload: () => Promise<unknown>;
   read: (file: Blob) => Promise<string>;
   open: (clip: Clip, reuse: boolean) => void;
-  start: Pick<Draft, "prompt" | "image"> & {
+  remember: (draft: ExperimentDraft) => void;
+  start: ExperimentDraft & {
     town?: { title: string; style: string };
   };
   initialGroup: string;
@@ -318,21 +328,22 @@ export function Experiment({
   read,
   open,
   start,
+  remember,
   initialGroup,
 }: Props) {
   const batch = start.town ? townSetup(models, true) : undefined;
-  const [name, setName] = useState(start.town?.title ?? ""),
+  const [name, setName] = useState(start.name ?? start.town?.title ?? ""),
     [prompt, text] = useState(start.prompt),
-    [style, apply] = useState(start.town?.style ?? ""),
+    [style, apply] = useState(start.style ?? start.town?.style ?? ""),
     [image, frame] = useState(start.image),
     [selection, pick] = useState(
-      batch?.map((x) => x.draft.model) ?? [
+      start.selection ?? batch?.map((x) => x.draft.model) ?? [
         "alibaba/wan-3.0",
         "x-ai/grok-imagine-video-1.5-lite",
       ],
     ),
     [settings, change] = useState<Record<string, Partial<Draft>>>(
-      batch
+      start.settings ?? (batch
         ? Object.fromEntries(
             batch.map(
               ({ draft: { model, duration, resolution, generate_audio } }) => [
@@ -343,9 +354,9 @@ export function Experiment({
           )
         : {
             "x-ai/grok-imagine-video-1.5-lite": { duration: 2 },
-          },
+          }),
     ),
-    [ratio, aspect] = useState("16:9"),
+    [ratio, aspect] = useState(start.ratio ?? "16:9"),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [active, view] = useState(initialGroup),
@@ -358,6 +369,10 @@ export function Experiment({
     }>();
   const modal = useRef<HTMLDialogElement>(null);
   const [revision, resetStyle] = useState(0);
+  // Only the editable fields survive tab changes. Quotes never travel with a draft.
+  useEffect(() => {
+    remember({ name, prompt, style, image, selection, settings, ratio });
+  }, [remember, name, prompt, style, image, selection, settings, ratio]);
   async function useSetup(group: Clip[]) {
     wait(true);
     warn("");
@@ -422,6 +437,7 @@ export function Experiment({
         (price(b.m, defaults(b.m), !!image) ?? 0),
     );
   const chosen = rows.filter((x) => x.selected);
+  const unavailable = selection.filter(id => !chosen.some(x => x.m.id === id));
   const duration = chosen.length
     ? lengths(chosen[0].m).find((t) =>
         chosen.every((row) => lengths(row.m).includes(t)),
@@ -453,12 +469,12 @@ export function Experiment({
       ? "Checking budget…"
       : !budget.demo && !fresh
         ? "Live pricing unavailable"
-        : chosen.length !== selection.length
-          ? "Some selections are unavailable. Clear and reselect models."
+        : unavailable.length
+          ? "Unavailable for " + (image ? "first frames" : "text") + " at current pricing: " + unavailable.join(", ")
           : chosen.length < 2
             ? "Choose at least two models."
             : chosen.some((x) => !x.cost)
-              ? "Choose a shared aspect ratio supported by all selected models."
+              ? "Check aspect ratio, duration and resolution for " + chosen.filter(x => !x.cost).map(x => x.m.name).join(", ")
               : final.length > 4000
                 ? "Shorten the combined prompt to 4,000 characters."
                 : total > budget.remaining
@@ -563,7 +579,7 @@ export function Experiment({
           <StyleInput key={revision} value={style} onChange={apply} />
           {image ? (
             <div className="line">
-              <img src={image} />
+              <img src={image} alt="Experiment first frame" />
               <button
                 onClick={() => {
                   frame(undefined);
@@ -629,6 +645,14 @@ export function Experiment({
               </button>
             )}
           </div>
+          {models.length > 0 && unavailable.length > 0 && (
+            <p role="status">
+              {unavailable.join(", ")} unavailable for this input or pricing.{" "}
+              <button className="link" onClick={() => pick(chosen.map(x => x.m.id))}>
+                Remove unavailable models
+              </button>
+            </p>
+          )}
           <div className="rows">
             {rows.map(({ m, d, cost, selected }) => {
               const info = describeModel(m, !!image);

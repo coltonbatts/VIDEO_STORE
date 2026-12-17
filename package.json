@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Local OpenRouter video experiments with per-clip estimates and a monthly budget",
   "scripts": {
+    "benchmark": "npm run build && node --import tsx benchmark.mjs",
     "test": "tsx --test tests/*.test.ts",
     "dev": "vite build && tsx server.ts",
     "build": "tsc --noEmit && vite build",
@@ -25,6 +26,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright": "1.59.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",

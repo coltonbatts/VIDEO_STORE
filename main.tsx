@@ -7,7 +7,7 @@ import { modelTrackRecord } from "./modelGuide";
 import { Vibes, TryPrompt } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
-import { Experiment, StyleInput, compose, carpet } from "./experiments";
+import { Experiment, type ExperimentDraft, StyleInput, compose, carpet } from "./experiments";
 import { FlaskConical } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
@@ -203,6 +203,7 @@ function App() {
   const [vibeMode, vibe] = useState(true);
 
   const [townRun, setTownRun] = useState<{ title: string; style: string }>();
+  const [experimentDraft, rememberDraft] = useState<ExperimentDraft>();
   const [experimentPrompt, seedExperiment] = useState<string>();
   const [target, jump] = useState("");
   useEffect(() => {
@@ -965,9 +966,10 @@ function App() {
           <Experiment
             key={target}
             initialGroup={target}
+            remember={rememberDraft}
             start={
               experimentPrompt === undefined
-                ? { prompt: finalPrompt, image: draft.image }
+                ? experimentDraft ?? { prompt: finalPrompt, image: draft.image }
                 : { prompt: experimentPrompt, town: townRun }
             }
             api={api}
@@ -999,7 +1001,9 @@ function App() {
         )}
         {page === 2 && (
           <Compare
-            clips={[...history, ...samples].filter((x) => x.video)}
+            clips={history}
+            samples={samples}
+            api={api}
             initial={c}
             ids={pairIds}
             remember={rememberPair}
@@ -1042,29 +1046,48 @@ function App() {
             </div>
             {catalog ? (
               <Store
+                compare={(ids) => {
+                  rememberPair(ids);
+                  go(2);
+                  window.scrollTo(0, 0);
+                }}
                 clips={history}
                 favorites={favorites}
                 api={api}
                 load={load}
-                useFrame={async (file) => {
+                useFrame={async (file, destination) => {
                   const image = await read(file);
-                  const options = models.length
-                    ? models
-                    : ((await api("models")).models as Model[]);
-                  const next =
-                    options.find(
-                      (x) => x.id === draft.model && supports(x, true),
-                    ) ?? options.find((x) => supports(x, true));
-                  if (!next) throw Error("No image model available.");
-                  list(options);
-                  edit({
-                    ...(next.id === draft.model ? draft : defaults(next)),
-                    prompt: draft.prompt,
-                    image,
-                  });
-                  mode(true);
+                  const experiment = destination === "Experiment";
+                  const old = experiment ? experimentDraft?.image : draft.image;
+                  if (old && old !== image && !window.confirm(
+                    "Replace the first frame in " + destination + "? Your motion prompt will stay."
+                  )) return;
+                  if (experiment) {
+                    rememberDraft({ ...(experimentDraft ?? { prompt: "" }), image });
+                    jump("");
+                    go(4);
+                  } else {
+                    const options = models.length
+                      ? models
+                      : ((await api("models")).models as Model[]);
+                    const current = options.find(x => x.id === draft.model);
+                    if (!current || price(current, draft, true) == null) {
+                      const next = options.find(x => price(x, defaults(x), true) != null);
+                      if (!next) throw Error("No priced first-frame model available. Create is unchanged.");
+                      if (!window.confirm(
+                        draft.model + " cannot use these settings with a first frame. Switch to " +
+                        next.name + " and reset output settings? Your motion prompt will stay."
+                      )) return;
+                      edit({ ...defaults(next), prompt: draft.prompt, image });
+                    } else {
+                      edit({ ...draft, image });
+                    }
+                    list(options);
+                    setQuote(undefined);
+                    mode(true);
+                    go(0);
+                  }
                   warn("");
-                  go(0);
                   window.scrollTo(0, 0);
                 }}
               />

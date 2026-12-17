@@ -145,6 +145,12 @@ export function Vibes({
   }
   return (
     <section className="vibes">
+      <p className="scopeNote">
+        {keywords
+          ? "Search generated clips, demo history and samples."
+          : "Vibe search covers locally indexed generations."}{" "}
+        For imports and renders, use Catalog.
+      </p>
       <div className="vibeInput">
         <Search />
         <input

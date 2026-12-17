@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import test from "node:test";
@@ -238,7 +240,7 @@ const batch = {
   runs: [draft, defaults(get("x-ai/grok-imagine-video-1.5-lite"))],
 };
 test("one single-use confirmation groups two models with identical inputs and stable blind slots", async (t) => {
-  const { state, lab, restart } = suite(t);
+  const { state, lab, restart, dir } = suite(t);
   const q = await lab.experiment(batch);
   assert.deepEqual(q.prices, [0.1, 0.03]);
   assert.equal(q.estimate, 0.13);
@@ -259,6 +261,14 @@ test("one single-use confirmation groups two models with identical inputs and st
   lab.favorite(clips[0].id, true);
   const resumed = restart();
   await resumed.tick();
+  const frameBytes = Buffer.from(image.split(",")[1], "base64");
+  const digest = createHash("sha256").update(frameBytes).digest("hex");
+  for (const take of resumed.history()) {
+    assert.equal(take.frameHash, digest);
+    assert.deepEqual(readFileSync(dir + take.image), frameBytes);
+    assert.equal(take.prompt, batch.prompt);
+    assert.ok(!take.revealed);
+  }
   resumed.reveal(id);
   const result = resumed.history();
   assert.ok(
@@ -410,3 +420,55 @@ for (const [name, content] of Object.entries({
     assert.equal(state.notifications, 1);
   });
 }
+
+test("a crash after publication recovers locally even after remote expiry", async (t) => {
+  const { lab, dir, state, restart } = suite(t);
+  const id = await lab.submit((await lab.quote(draft)).token);
+  const db = new DatabaseSync(dir + "/history.sqlite");
+  db.exec(`CREATE TRIGGER cutoff BEFORE INSERT ON jobs
+    WHEN json_extract(NEW.body,'$.status')='completed'
+    BEGIN SELECT RAISE(ABORT,'interrupted completion'); END`);
+  await lab.tick();
+  db.exec("DROP TRIGGER cutoff");
+  db.close();
+  const target = dir + "/media/" + id + ".mp4";
+  assert.deepEqual(readFileSync(target), original);
+  const inode = fs.statSync(target).ino;
+  assert.equal(lab.history()[0].status, "pending");
+  assert.equal(state.notifications, 0);
+  state.status = "expired";
+  const resumed = restart();
+  await resumed.tick();
+  await resumed.tick();
+  const [clip] = resumed.history();
+  assert.equal(clip.status, "completed");
+  assert.equal(clip.video, "/media/" + id + ".mp4");
+  assert.equal(clip.cost, 0.095);
+  assert.equal(fs.statSync(target).ino, inode);
+  assert.equal(state.posts.length, 1);
+  assert.equal(state.notifications, 1);
+  assert.equal((await resumed.balance()).held, 0);
+});
+
+test("legacy stranded originals must match verified provider bytes, never a symlink", async (t) => {
+  const { lab, dir, state, restart } = suite(t);
+  const id = await lab.submit((await lab.quote(draft)).token);
+  const path = dir + "/media/" + id + ".mp4";
+  const copy = dir + "/copy.mp4";
+  writeFileSync(copy, original);
+  fs.symlinkSync(copy, path);
+  await lab.tick();
+  assert.equal(lab.history()[0].status, "download failed");
+  assert.ok(fs.lstatSync(path).isSymbolicLink());
+  unlinkSync(path);
+  writeFileSync(path, original);
+  const db = new DatabaseSync(dir + "/history.sqlite");
+  db.exec("UPDATE jobs SET body=json_remove(body,'$.publishingHash')");
+  db.close();
+  const resumed = restart();
+  await resumed.retry(id);
+  assert.equal(resumed.history()[0].status, "completed");
+  assert.deepEqual(readFileSync(path), original);
+  assert.equal(state.notifications, 1);
+  assert.equal(state.posts.length, 1);
+});

@@ -1,3 +1,4 @@
+import { open } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Readable } from "node:stream";
@@ -11,12 +12,13 @@ import {
   unlinkSync,
   openSync,
   createWriteStream,
+  constants,
 } from "node:fs";
 import { randomUUID, randomInt, createHash } from "node:crypto";
 import { budget, price, type Draft, type Clip, type Model } from "./shared.ts";
 import offline from "./catalog.json" with { type: "json" };
 const base = "https://openrouter.ai/api/v1";
-type Job = Clip & { poll?: string };
+type Job = Clip & { poll?: string; publishingHash?: string };
 const run = promisify(execFile);
 const maxBytes = 256 * 1024 * 1024;
 const downloadFailed = "Retry the download without generating again.";
@@ -90,12 +92,38 @@ async function verifyMovie(file: string, expected: number) {
     throw Error("Incomplete video");
 }
 
+// Only adopt a regular file identical to a download that passed verifyMovie.
+async function matchesMovie(path: string, expected: string) {
+  const hash = createHash("sha256");
+  let size = 0;
+  try {
+    const file = await open(
+      path,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+    try {
+      if (!(await file.stat()).isFile()) return false;
+      for await (const chunk of file.createReadStream({ autoClose: false })) {
+        size += chunk.length;
+        if (size > maxBytes) return false;
+        hash.update(chunk);
+      }
+      return hash.digest("hex") === expected;
+    } finally {
+      await file.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
 async function publishMovie(
   dir: string,
   job: Job,
   res: Response,
   signal: AbortSignal,
   reportedDuration: unknown,
+  recordHash: (digest: string) => void,
 ) {
   if (
     res.status !== 200 ||
@@ -106,6 +134,7 @@ async function publishMovie(
     throw Error("Invalid download");
   }
   const temp = dir + "/" + randomUUID() + ".part";
+  const hash = createHash("sha256");
   const fd = openSync(temp, "wx", 0o600);
   try {
     await pipeline(
@@ -115,6 +144,7 @@ async function publishMovie(
         for await (const chunk of chunks) {
           size += chunk.byteLength;
           if (size > maxBytes) throw Error("Movie too large");
+          hash.update(chunk);
           yield chunk;
         }
       },
@@ -129,8 +159,20 @@ async function publishMovie(
         : job.duration;
     await verifyMovie(temp, expected);
     const path = "/media/" + job.id + ".mp4";
-    // Atomic, same filesystem, and never replace an existing original.
-    linkSync(temp, dir + path);
+    // Commit proof before the exclusive link. A crash after linking leaves
+    // enough information to finish locally even when the provider URL expires.
+    const digest = hash.digest("hex");
+    recordHash(digest);
+    try {
+      linkSync(temp, dir + path);
+    } catch (error) {
+      // Legacy interrupted jobs have no stored proof until a verified retry.
+      if (
+        (error as NodeJS.ErrnoException).code !== "EEXIST" ||
+        !(await matchesMovie(dir + path, digest))
+      )
+        throw error;
+    }
     return path;
   } finally {
     try {
@@ -160,11 +202,22 @@ export function createLab(
 ) {
   const db = openHistory(dir);
   mkdirSync(dir + "/media", { recursive: true });
+  // One writer owns this library. Rebuild the polling list from durable jobs on open.
+  const pending = new Set<string>();
+  const byId = db.prepare("SELECT body FROM jobs WHERE id=?");
+  function getJob(id: string): Job | undefined {
+    if (typeof id !== "string") return;
+    const row = byId.get(id);
+    return row ? JSON.parse(String(row.body)) : undefined;
+  }
+  const count = db.prepare("SELECT count(*) AS n FROM jobs");
   function save(j: Job) {
     db.prepare("INSERT OR REPLACE INTO jobs VALUES(?,?)").run(
       j.id,
       JSON.stringify(j),
     );
+    if (j.status === "pending") pending.add(j.id);
+    else pending.delete(j.id);
   }
   function all(): Job[] {
     return db
@@ -174,7 +227,7 @@ export function createLab(
       .sort((a, b) => b.at - a.at);
   }
   function update(id: string, fields: Partial<Job>) {
-    const j = all().find((x) => x.id === id);
+    const j = getJob(id);
     if (!j) throw Error("Unknown clip");
     save({ ...j, ...fields });
   }
@@ -318,7 +371,7 @@ export function createLab(
       if (!q.name) {
         const job = prepare(lines[0]);
         save(job);
-        await send(job, lines[0], all().length);
+        await send(job, lines[0], Number(count.get()!.n));
         return job.id;
       }
       const experiment = randomUUID();
@@ -330,7 +383,7 @@ export function createLab(
           slot: slots.splice(randomInt(slots.length), 1)[0],
         }),
       );
-      const offset = all().length;
+      const offset = Number(count.get()!.n);
       // Commit the entire approved lineup before any generation POST.
       db.exec("BEGIN");
       try {
@@ -428,7 +481,8 @@ export function createLab(
     }
   }
   for (const j of all())
-    if (j.status === "queued")
+    if (j.status === "pending") pending.add(j.id);
+    else if (j.status === "queued")
       update(j.id, {
         status: "never sent",
         cost: 0,
@@ -444,6 +498,20 @@ export function createLab(
     if (!key || !j.poll || active.has(j.id)) return;
     active.add(j.id);
     try {
+      const video = "/media/" + j.id + ".mp4";
+      if (
+        j.publishingHash &&
+        (await matchesMovie(dir + video, j.publishingHash))
+      ) {
+        update(j.id, {
+          status: "completed",
+          video,
+          note: undefined,
+          publishingHash: undefined,
+        });
+        onVideoSaved?.();
+        return;
+      }
       const result = await (await remote(j.poll)).json();
       const status = result.status;
       if (["failed", "cancelled", "expired", "completed"].includes(status)) {
@@ -473,7 +541,9 @@ export function createLab(
               res,
               signal,
               result.duration,
+              (publishingHash) => update(j.id, { publishingHash }),
             );
+            fields.publishingHash = undefined;
           } catch {
             fields.status = "download failed";
             fields.note = downloadFailed;
@@ -496,19 +566,21 @@ export function createLab(
   }
   async function tick() {
     await Promise.all(
-      all()
-        .filter((j) => j.status === "pending")
-        .map(poll),
+      Array.from(pending, (id) => {
+        const job = getJob(id);
+        if (job?.status === "pending") return poll(job);
+        pending.delete(id);
+      }),
     );
   }
   async function retry(id: string) {
-    const j = all().find((j) => j.id === id);
+    const j = getJob(id);
     if (!key || !j?.poll || j.status !== "download failed")
       throw Error("Cannot retry download.");
     await poll(j);
   }
   function react(id: string, text: string) {
-    const j = all().find((x) => x.id === id);
+    const j = getJob(id);
     if (
       !j?.video ||
       j.demo ||
@@ -527,7 +599,7 @@ export function createLab(
     return { ...j, reactions };
   }
   function settle(id: string, cost: number) {
-    const j = all().find((j) => j.id === id);
+    const j = getJob(id);
     if (
       !j ||
       j.demo ||
@@ -556,7 +628,7 @@ export function createLab(
     refresh,
     settle,
     react,
-    history: () => all().map(({ poll, ...clip }) => clip),
+    history: () => all().map(({ poll, publishingHash, ...clip }) => clip),
     favorite: (id: string, favorite: boolean) => update(id, { favorite }),
     close: () => db.close(),
   };

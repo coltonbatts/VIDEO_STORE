@@ -4,7 +4,7 @@ A private archive that opens directly on the work. Keep the existing white galle
 
 ## Current boundary
 
-React and Vite use the same Express process on loopback. Store.tsx combines the existing history stream and an archive snapshot. Catalog browsing does not require provider discovery. Create and Experiment retain the review, cost and submission paths. Compare, semantic search and note export still operate on lab clips.
+React and Vite use the same Express process on loopback. Store.tsx combines the existing history stream and an archive snapshot. Catalog browsing does not require provider discovery. Create and Experiment retain the review, cost and submission paths. Store and Compare use assets.ts to join history and archive snapshots by stable ID. Compare selects playable entries and keeps demos separate. Titles reference their clean source and inherit its blind label without copying model, charge or prompt. Semantic search and note export still operate on lab clips.
 
 Follow [Recovery](RECOVERY.md) for a stopped-server copy and offline rehearsal. The lab and archive both open history through history.ts. It checks SQLite user_version read-only before opening for writes, then rechecks inside an immediate transaction. Version 0 is the original unversioned layout. Version 1 adds missing tables and the image parent index, verifies required columns and commits the version with the schema. Unsupported versions fail before job recovery or media setup. The standalone checker stays read-only and never runs migrations.
 
@@ -34,3 +34,13 @@ On save, exclusive links publish the MP4 in data/renders and a JPEG in data/post
 Store passes both the selected render and the original media URL into TitleEditor. The editor monitors the clean original. Canvas 2D draws a transparent, source-resolution PNG after font loading. CSS guides and the live opacity envelope are separate. The server checks dimensions, PNG header, treatment and timing. A fixed relative image path in a private job folder supplies the lettering to VCR. VCR applies frame-based fades. FFmpeg and the preview/save boundary are unchanged.
 
 The additive title_plates table stores the PNG in the same transaction as each new render. Typography is part of titles.settings. Phase 3 records remain readable and use the old native text path for requests without typography. Opening an older treatment in Studio maps it to editable canvas settings. Font metrics can differ when rendering a revision. Saved movies remain intact.
+
+## Reference handoff
+
+Store verifies the original still against its import digest before passing its unchanged bytes to Create or Experiment. Each destination owns its own motion draft. Experiment mirrors editable fields in App memory for tab navigation. Review tokens stay inside their mounted form. The existing experiment endpoint supplies the shared image to each job, and frameHash links saved takes back to the exact variation without a new schema or provider integration.
+
+## Catalog and background work
+
+Store indexes collection membership by collection ID and memoizes the merged list. It paginates after filtering. The viewer and lineage still resolve stable IDs against the full catalog. History and archive endpoints still return complete snapshots.
+
+The single server rebuilds its pending ID set from SQLite on startup and updates it after job writes. Each five-second poll looks up just those IDs. A separate history pass runs at startup, after saves and every minute to retry exports and pick up edited note cues. Overlapping requests share a follow-up pass. The serial Vibe worker keeps queued updates by clip ID. Append-only reaction counts prevent a late older snapshot from displacing a newer reaction, while equal counts still permit cue edits.

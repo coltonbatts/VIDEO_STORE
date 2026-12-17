@@ -1,105 +1,26 @@
 import { TitleEditor } from "./TitleEditor";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Heart, Plus, Upload, X, Search } from "lucide-react";
 import { type Clip, money } from "./shared";
-import { blind, searchText } from "./compareClips";
+import { blind } from "./compareClips";
 import "./store.css";
-type Reference = {
-  source: string | null;
-  prompt: string | null;
-  notes: string | null;
-  parent: string | null;
-  revision: number;
-};
-type Import = Reference & {
-  id: string;
-  name: string;
-  kind: string;
-  at: number;
-  width: number;
-  height: number;
-  codec: string;
-  duration: number | null;
-  bytes: number;
-  favorite: number;
-};
-type Catalog = {
-  titles: {
-    asset: string;
-    source: string;
-    previous: string | null;
-    settings: string;
-  }[];
-  imports: Import[];
-  collections: { id: number; name: string }[];
-  members: { collection: number; asset: string }[];
-};
-type Asset = {
-  id: string;
-  name: string;
-  kind: string;
-  at: number;
-  src: string;
-  poster?: string;
-  favorite: boolean;
-  detail: string;
-  clip?: Clip;
-  file?: Import;
-};
-function generated(c: Clip): Asset {
-  const take = c.experiment
-    ? " · " + String.fromCharCode(65 + (c.slot ?? 0))
-    : "";
-  return {
-    id: c.id,
-    name: (c.experimentName || c.prompt) + take,
-    kind: "Generated",
-    at: c.at,
-    src: c.video!,
-    poster: c.thumbnail,
-    favorite: !!c.favorite,
-    clip: c,
-    detail: blind(c) ? "Blind take" + take : c.model,
-  };
-}
-function imported(f: Import): Asset {
-  const url = "/api/archive/" + f.id;
-  return {
-    id: f.id,
-    name: f.name,
-    kind:
-      f.kind === "image"
-        ? "Images"
-        : f.kind === "render"
-          ? "Finished renders"
-          : "Imported video",
-    at: f.at,
-    src: url + "/original",
-    poster: url + "/poster",
-    favorite: !!f.favorite,
-    file: f,
-    detail:
-      (f.kind === "render" ? "VCR · " : "") +
-      (f.source && f.source !== "Unspecified" ? f.source + " · " : "") +
-      f.width +
-      " × " +
-      f.height +
-      " · " +
-      f.codec,
-  };
-}
+import { catalogAssets, assetText, type Asset, type Catalog, type Reference } from "./assets";
+const pageSize = 120;
+
 export function Store({
   clips,
   favorites,
   api,
   load,
+  compare,
   useFrame,
 }: {
   clips: Clip[];
   favorites: boolean;
   api: (path: string, body?: object) => Promise<any>;
   load: () => Promise<void>;
-  useFrame: (file: Blob) => Promise<void>;
+  compare: (ids: string[]) => void;
+  useFrame: (file: Blob, destination: "Create" | "Experiment") => Promise<void>;
 }) {
   const [data, set] = useState<Catalog>(),
     [query, search] = useState(""),
@@ -148,30 +69,47 @@ export function Store({
     if (selected) dialog.current?.showModal();
     else dialog.current?.close();
   }, [selected]);
-  const assets = [
-    ...clips.filter((c) => c.video && !c.demo).map(generated),
-    ...(data?.imports.map(imported) ?? []),
-  ].sort((a, b) => b.at - a.at);
+  const assets = useMemo(() => catalogAssets(clips, data), [clips, data]);
   const active = assets.find((a) => a.id === selected);
-  const member = (id: string, g: number) =>
-    data?.members.some((m) => m.asset === id && m.collection === g);
-  const visible = assets.filter(
+  const memberships = useMemo(() => {
+    const groups = new Map<number, Set<string>>();
+    for (const { asset, collection } of data?.members ?? []) {
+      if (!groups.has(collection)) groups.set(collection, new Set());
+      groups.get(collection)!.add(asset);
+    }
+    return groups;
+  }, [data]);
+  const member = (id: string, g: number) => memberships.get(g)?.has(id);
+  const term = query.trim().toLowerCase();
+  const visible = useMemo(() => assets.filter(
     (a) =>
       (!favorites || a.favorite) &&
-      (!group || member(a.id, group)) &&
+      (!group || memberships.get(group)?.has(a.id)) &&
       (kind === "All media" ||
         kind === a.kind ||
         (kind === "Midjourney" && a.file?.source === "Midjourney")) &&
-      [
-        a.name,
-        a.detail,
-        a.file?.prompt,
-        a.file?.notes,
-        a.clip ? searchText(a.clip, a.detail) : "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      (!term || assetText(a).includes(term)),
+  ), [assets, favorites, group, memberships, kind, term]);
+  const [page, setPage] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
+  const pages = Math.ceil(visible.length / pageSize);
+  const current = Math.max(0, Math.min(page, pages - 1));
+  useEffect(() => setPage(0), [term, kind, group, favorites]);
+  function navigate(next: number) {
+    setPage(next);
+    top.current?.scrollIntoView({ block: "start" });
+  }
+  const pagination = pages > 1 && (
+    <div className="catalogPages">
+      <button disabled={!current} onClick={() => navigate(current - 1)}>Previous</button>
+      <label>
+        Page{" "}
+        <select aria-label="Catalog page" value={current} onChange={e => navigate(Number(e.target.value))}>
+          {Array.from({ length: pages }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}
+        </select>{" "}of {pages}
+      </label>
+      <button disabled={current + 1 >= pages} onClick={() => navigate(current + 1)}>Next</button>
+    </div>
   );
   async function star(a: Asset) {
     await api(a.clip ? "favorite" : "archive/favorite", {
@@ -314,6 +252,7 @@ export function Store({
     }
     wait(false);
     if (!parent) {
+      setPage(0);
       filter("All media");
       search("");
     }
@@ -333,10 +272,23 @@ export function Store({
     );
     await refresh();
   }
-  async function frame(a: Asset) {
-    const r = await fetch(a.src);
-    if (!r.ok) throw Error("Source image unavailable.");
-    await useFrame(await r.blob());
+  async function frame(a: Asset, destination: "Create" | "Experiment") {
+    wait(true);
+    say("");
+    try {
+      const r = await fetch(a.src);
+      if (!r.ok) throw Error("Source image unavailable.");
+      const file = await r.blob();
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+          !file.size || file.size > 8388608)
+        throw Error("Choose a JPEG, PNG or WebP up to 8 MB.");
+      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const id = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      if (id !== a.id) throw Error("The original file has changed. Check the library before using this frame.");
+      await useFrame(file, destination);
+    } finally {
+      wait(false);
+    }
   }
   const c = active?.clip;
   const ref = active?.kind === "Images" ? active.file : undefined;
@@ -367,6 +319,7 @@ export function Store({
   }
   const titles = data?.titles ?? [];
   const title = titles.find((t) => t.asset === selected);
+  const original = assets.find(a => a.id === active?.originalId);
   const lineage: { asset: Asset; label: string }[] = [];
   if (active) {
     const index = new Map(assets.map((a) => [a.id, a]));
@@ -426,13 +379,13 @@ export function Store({
         add([...e.dataTransfer.files], ref ? selected : "").catch(report);
       }}
     >
-      <div className="storeTools">
+      <div className="storeTools" ref={top}>
         <label>
           <Search />
           <input
             type="search"
             aria-label="Search catalog"
-            placeholder="Search filenames, prompts, notes or models"
+            placeholder="Search names, prompts, reactions or models"
             value={query}
             onChange={(e) => search(e.target.value)}
           />
@@ -495,6 +448,7 @@ export function Store({
             ? visible.length + " / " + assets.length + " assets"
             : "Loading catalog…"}
         </span>
+        {pagination}
         <span role="status">{message || "Drop images or videos here"}</span>
       </div>
       {!active && repairOptions()}
@@ -506,7 +460,7 @@ export function Store({
         </p>
       )}
       <div className="shelves">
-        {visible.map((a) => (
+        {visible.slice(current * pageSize, (current + 1) * pageSize).map((a) => (
           <article key={a.id}>
             <button
               className="cover"
@@ -540,6 +494,7 @@ export function Store({
           </article>
         ))}
       </div>
+      {pagination}
       <dialog
         className={"viewer" + (ref ? " reference" : "")}
         ref={dialog}
@@ -572,14 +527,14 @@ export function Store({
                     key={active.id}
                     id={active.id}
                     original={
-                      assets.find((a) => a.id === title?.source)?.src ??
-                      active.src
+                      original?.src ?? active.src
                     }
                     src={active.src}
                     duration={c?.duration ?? active.file?.duration ?? 0}
                     initial={title ? JSON.parse(title.settings) : undefined}
                     saved={async (id) => {
                       await refresh();
+                      setPage(0);
                       filter("All media");
                       search("");
                       pick(0);
@@ -587,11 +542,33 @@ export function Store({
                     }}
                   />
                 )}
+                {ref && !missing && (
+                  <div className="frameActions">
+                    {(["Create", "Experiment"] as const).map(destination => (
+                      <button
+                        key={destination}
+                        disabled={!!draft || busy || saving}
+                        onClick={() => frame(active, destination).catch(report)}
+                      >
+                        Use in {destination}
+                      </button>
+                    ))}
+                    <small>
+                      {draft ? "Save or reset edits to use this still." :
+                        "Use this still as the first frame. Its image prompt stays here."}
+                    </small>
+                  </div>
+                )}
                 <p>
                   {active.detail} · {new Date(active.at).toLocaleString()}{" "}
                   {active.file &&
                     " · " + (active.file.bytes / 1048576).toFixed(2) + " MB"}
                 </p>
+                {original?.playable && (
+                  <button onClick={() => compare([original.id, active.id])}>
+                    Compare with original
+                  </button>
+                )}
                 {(posters[active.id] === "" ||
                   (!active.poster && !posters[active.id])) && (
                   <button disabled={busy} onClick={() => rebuild(active)}>
@@ -623,7 +600,7 @@ export function Store({
                   <label>
                     Source
                     <select
-                      disabled={saving}
+                      disabled={saving || busy}
                       value={fields.source ?? "Unspecified"}
                       onChange={(e) => change({ source: e.target.value })}
                     >
@@ -635,7 +612,7 @@ export function Store({
                   <label>
                     Variation of
                     <select
-                      disabled={saving}
+                      disabled={saving || busy}
                       value={fields.parent ?? ""}
                       onChange={(e) =>
                         change({ parent: e.target.value || null })
@@ -654,7 +631,7 @@ export function Store({
                   <label>
                     Image prompt
                     <textarea
-                      disabled={saving}
+                      disabled={saving || busy}
                       maxLength={20000}
                       rows={5}
                       placeholder="Paste the original prompt and parameters"
@@ -665,7 +642,7 @@ export function Store({
                   <label>
                     Notes
                     <textarea
-                      disabled={saving}
+                      disabled={saving || busy}
                       maxLength={20000}
                       rows={3}
                       placeholder="What works? What would you change?"
@@ -683,7 +660,7 @@ export function Store({
                     </button>
                     {draft ? (
                       <button
-                        disabled={saving}
+                        disabled={saving || busy}
                         onClick={() => {
                           edit(undefined);
                           say("");
@@ -707,14 +684,6 @@ export function Store({
                     )}
                   </div>
                   <div className="refActions">
-                    {!missing && (
-                      <button
-                        disabled={!!draft || busy}
-                        onClick={() => frame(active).catch(report)}
-                      >
-                        Use as first frame
-                      </button>
-                    )}
                     <input
                       ref={variation}
                       hidden

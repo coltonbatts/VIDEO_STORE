@@ -237,3 +237,30 @@
 .viewer [role="alert"] {
   color: #973e22;
 }
+.frameActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+.frameActions button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 10px 12px;
+  color: #455611;
+  background: white;
+}
+.frameActions button:hover:not(:disabled) { border-color: currentColor; }
+.frameActions small { flex-basis: 100%; color: var(--muted); }
+.catalogPages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+}
+.catalogPages select { padding: 5px; width: auto; }
+.catalogPages button { color: #455611; }
+.catalogPages button:disabled { color: var(--muted); opacity: .6; }
+.shelves + .catalogPages { margin: 28px 0; }
+.storeTools { scroll-margin-top: 16px; }

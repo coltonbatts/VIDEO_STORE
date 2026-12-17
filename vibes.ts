@@ -1,3 +1,4 @@
+import { coalesce } from "./sync.ts";
 import { fork, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Clip } from "./shared.ts";
@@ -16,7 +17,8 @@ export function createVibes(cues: (clip: Clip) => string[], enabled = true) {
   let serial = Promise.resolve();
   const indexed = new Map<string, string>();
   const failures = new Map<string, number>();
-  const pending = new Set<string>();
+  const queue = new Map<string, Clip>();
+  const revisions = new Map<string, number>();
   let offline = false;
   const installed = () =>
     enabled && [
@@ -92,15 +94,12 @@ export function createVibes(cues: (clip: Clip) => string[], enabled = true) {
       c.video === "/media/" + c.id + ".mp4"
     );
   }
-  async function sync(clips: Clip[]) {
-    if (!installed() || offline) return;
-    for (const c of clips) {
-      if (
-        !eligible(c) ||
-        pending.has(c.id) ||
-        (failures.get(c.id) ?? 0) > Date.now()
-      )
-        continue;
+  // The worker is serial. Keep the latest revision even if a reaction arrives
+  // while the previous version of the same clip is still being indexed.
+  const drain = coalesce(async () => {
+    for (const [id, c] of queue) {
+      queue.delete(id);
+      if ((failures.get(id) ?? 0) > Date.now()) continue;
       const clip = {
         id: c.id,
         duration: c.duration,
@@ -111,7 +110,6 @@ export function createVibes(cues: (clip: Clip) => string[], enabled = true) {
       };
       const key = JSON.stringify(clip);
       if (indexed.get(c.id) === key) continue;
-      pending.add(c.id);
       try {
         const result = await request({ type: "index", clip });
         if (result.ok) {
@@ -120,11 +118,22 @@ export function createVibes(cues: (clip: Clip) => string[], enabled = true) {
         } else failures.set(c.id, Date.now() + 60000);
       } catch {
         offline = true;
+        queue.clear();
         return;
-      } finally {
-        pending.delete(c.id);
       }
     }
+  });
+  async function sync(clips: Clip[]) {
+    if (!installed() || offline) return;
+    for (const c of clips) {
+      if (!eligible(c)) continue;
+      // Accept equal revisions too: linked note cues can change independently.
+      const revision = c.reactions?.length ?? 0;
+      if ((revisions.get(c.id) ?? 0) > revision) continue;
+      revisions.set(c.id, revision);
+      queue.set(c.id, c);
+    }
+    await drain();
   }
   function status(clips: Clip[]) {
     const ids = clips.filter(eligible).map((c) => c.id);

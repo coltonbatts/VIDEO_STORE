@@ -94,15 +94,17 @@ Open **Create → Bellweather, 1992** to browse 14 scenes. Load a scene and the 
 
 ## Compare
 
+**Library videos** includes generated clips, imported movies and finished renders. Open a finished render in Store and choose **Compare with original** to put its clean source on the left and the revision on the right. Stills stay in Catalog. **Samples & demos** keeps bundled footage and saved demo runs separate. If playback fails, replace the affected side or check the original in Store.
+
 Find a take by thumbnail, prompt, experiment name, model or reaction. Choose **L** or **R** on its row to replace the left or right video. **Same prompt** matches the left clip. Use the heart to filter favorites. Blind experiment takes keep their original letters and hide their models and costs until revealed in Experiment.
 
-**Play together** starts or resumes both videos. Use the rewind button to restart or the arrows to swap sides. Your chosen pair stays selected while switching tabs inside Video Store.
+**Play together** starts or resumes both videos. Use the rewind button to restart or the arrows to swap sides. Your selected library pair stays selected while switching tabs inside Video Store. Reloading starts a new selection.
 
 ## Store catalog
 
 The app opens in Store. Install FFmpeg and FFprobe on PATH for imports and media tests. Drop files onto the catalog or click **Import**. JPEG, PNG and WebP are limited to 8 MiB, H.264 MP4/MOV and VP8/VP9/AV1 WebM to 2 GiB. Decode support depends on your browser. Identical imports reuse the first copy and filename.
 
-Open a poster to watch, read generation details, or check collections. Create a collection here to add the open asset. Creating one in the toolbar selects it for subsequent imports. Use the heart to favorite. **Use as first frame** opens Create with your still and current prompt. Review the model before generating. This action alone submits nothing.
+Open a poster to watch, read generation details, or check collections. Create a collection here to add the open asset. Creating one in the toolbar selects it for subsequent imports. Use the heart to favorite. **Use in Create** or **Use in Experiment** sends the original still to the chosen draft. Save or reset reference edits first. Replacing an existing frame requires confirmation. Neither action submits a run.
 
 The earlier Library tools live under **Store → Vibe search** and **Keywords**, including demo history, prompt reuse and reactions. See [Architecture and roadmap](ARCHITECTURE.md) for storage and backup details.
 
@@ -122,7 +124,9 @@ For a missing poster, open the asset and choose **Regenerate missing poster**. I
 
 ## Midjourney references
 
-Download your stills and import them in Store. Open an image, choose **Midjourney** as Source, paste the full prompt with parameters, add notes and save. Search by prompt or notes, or choose **Midjourney** in the media filter. Source is set individually. Copy prompt preserves the original text. **Use as first frame** keeps the current video prompt separate.
+Download your stills and import them in Store. Open an image, choose **Midjourney** as Source, paste the full prompt with parameters, add notes and save. Search by prompt or notes, or choose **Midjourney** in the media filter. Source is set individually. Copy prompt preserves the original text. The image prompt stays with the still.
+
+Open the variation and choose **Use in Experiment**. Write motion in Shared prompt. Experiment keeps its name, prompt, frame, style, model choices and settings in memory across tab changes until reload. Remove unavailable models or adjust incompatible settings before reviewing. Check the shared frame and costs in **Review experiment**. Confirm only when ready. After both videos finish, open Compare and select the blind takes by letter. Open either take in Store to follow its first frame and parent.
 
 Drop downloaded variations into the open image viewer or choose **Import variations**. Existing duplicates keep their current links. To connect an existing still, open it and set **Variation of**. Choose **Standalone image** to detach. Click the lineage thumbnails to follow ancestors, siblings, variations and generated takes. Each reference keeps independent metadata. No Midjourney connection or automated generation is involved.
 
@@ -155,3 +159,9 @@ npm run dev
 For ongoing development, branch from the latest master instead. Use distinct branch names for parallel changes. Push commits before switching machines.
 
 Git carries code and bundled samples. Follow the [recovery runbook](RECOVERY.md) to transfer a private library. Keep a backup and one active writer. Independent SQLite libraries do not merge through Git. Never commit your library or API key.
+
+## Catalog performance
+
+Catalog shows 120 cards per page. Search, collections, favorites and media filters apply to the whole list. Change a filter to start on page one. A favorite update keeps the current page when possible.
+
+Run `npm run benchmark` after `npm ci` with local Chrome, FFmpeg and Node 22. The benchmark builds the client and runs disposable recovery servers on random loopback ports. Allow about 90 seconds. No key, vault, external provider or private media is needed. See [performance results and limits](PERFORMANCE.md).

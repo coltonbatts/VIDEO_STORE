@@ -1,3 +1,4 @@
+import { coalesce } from "./sync.ts";
 import { archive } from "./archive.ts";
 import { createVibes } from "./vibes.ts";
 import express from "express";
@@ -34,6 +35,7 @@ const provider: typeof fetch = recovery
   : fetch;
 const libraries = new Set<express.Response>();
 const lab = createLab(root, key, provider, () => {
+  void syncHistory().catch(reportSync);
   for (const res of libraries) if (!res.destroyed) res.write("data: saved\n\n");
 });
 const memory = createMemory(
@@ -43,11 +45,15 @@ const memory = createMemory(
     : undefined,
 );
 const vibes = createVibes(memory.cues, !recovery);
-async function syncHistory() {
-  for (const c of lab.history().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0)))
-    await memory.ensure(c);
-  void vibes.sync(lab.history());
+function reportSync(error: unknown) {
+  console.error("Library sync failed", error);
 }
+const syncHistory = coalesce(async () => {
+  const clips = lab.history().sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+  for (const c of clips) await memory.ensure(c);
+  // Inference can take minutes. Never block polling or thumbnail creation on it.
+  void vibes.sync(clips).catch(reportSync);
+});
 const app = express();
 let host = "";
 app.use((req, res, next) => {
@@ -129,7 +135,7 @@ app.post("/api/submit", async (req, res) =>
 app.post("/api/reaction", async (req, res) => {
   const c = lab.react(req.body.id, req.body.text);
   await memory.ensure(c);
-  void vibes.sync([c]);
+  void vibes.sync([c]).catch(reportSync);
   res.json(memory.info(c.id));
 });
 app.post("/api/favorite", (req, res) => {
@@ -142,7 +148,6 @@ app.post("/api/settle", (req, res) => {
 });
 app.post("/api/retry", async (req, res) => {
   await lab.retry(req.body.id);
-  await syncHistory();
   res.json(true);
 });
 app.use("/media", express.static(resolve(root, "media")));
@@ -160,10 +165,10 @@ const server = app.listen(recovery ? 0 : 4317, "127.0.0.1", (error) => {
   if (!address || typeof address === "string") throw Error("No local port.");
   host = "127.0.0.1:" + address.port;
   console.log((recovery ? "Offline recovery" : "Video Store") + " http://" + host);
-  async function poll() {
-    await lab.tick();
-    await syncHistory();
-  }
-  void poll();
-  setInterval(() => void poll(), 5000);
+  const poll = coalesce(lab.tick);
+  void poll().catch(reportSync);
+  void syncHistory().catch(reportSync);
+  setInterval(() => void poll().catch(reportSync), 5000);
+  // Catch external cue edits and retry incomplete exports even without new jobs.
+  setInterval(() => void syncHistory().catch(reportSync), 60000);
 });

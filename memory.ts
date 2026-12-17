@@ -244,7 +244,8 @@ export function createMemory(dir: string, vault?: string) {
       return;
     const pending = running.get(c.id);
     if (pending) await pending;
-    if (synced.get(c.id) === (c.reactions?.length ?? 0)) return;
+    // Reactions are append-only. An older background snapshot may finish last.
+    if ((synced.get(c.id) ?? -1) >= (c.reactions?.length ?? 0)) return;
     const task = sync(c).finally(() => running.delete(c.id));
     running.set(c.id, task);
     await task;

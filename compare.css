@@ -210,3 +210,21 @@
     height: 40px;
   }
 }
+.compareScope {
+  margin-bottom: 20px;
+}
+.screens h3 {
+  overflow-wrap: anywhere;
+}
+.takeFilters select {
+  flex: 1;
+}
+.comparison button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.scopeNote {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
