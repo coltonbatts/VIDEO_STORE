@@ -1,9 +1,24 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, X } from "lucide-react";
-import entries from "./guide.json";
+import guide from "./guide.json";
 import type { Clip } from "./shared";
 import "./guide.css";
+
+type Shot = Pick<
+  Clip,
+  | "model"
+  | "duration"
+  | "resolution"
+  | "aspect_ratio"
+  | "generate_audio"
+  | "prompt"
+  | "video"
+  | "thumbnail"
+>;
+// Local takes live outside the job history, so their details travel with the entry.
+const entries: { id: string; title: string; note: string; local?: Shot }[] =
+  guide;
 
 const direction = [
   [
@@ -27,7 +42,7 @@ const direction = [
     "Start with an image worth holding for six seconds. Leave the trick unexplained. Try cheap practical lights and consumer VHS grain at night. The motel opening is the reference.",
   ],
   [
-    "Next sketch · ungenerated",
+    "Latest sketch · shot locally, see The Filing Cabinet",
     "A man in a short-sleeved dress shirt rests both hands flat on a folding table. Across the municipal meeting room, an olive steel filing cabinet rises three inches. Hold the narrow gap above the carpet while the lights dim and the building creaks. Cut before it comes down.",
   ],
 ];
@@ -49,7 +64,9 @@ export function StyleGuide({
     history.filter((c) => !c.experiment || c.revealed).map((c) => [c.id, c]),
   );
   const item = entries.find((e) => e.id === id);
-  const clip = clips.get(id);
+  const clip: Shot | undefined =
+    clips.get(id) ??
+    (item?.local && { ...item.local, video: "/api/local/" + item.id });
   function close() {
     modal.current?.close();
     setOpen(false);
@@ -88,7 +105,7 @@ export function StyleGuide({
                 <div className="guideIndex">
                   <button aria-pressed={!id} onClick={() => select("")}>
                     <BookOpen />
-                    Direction &amp; next sketch
+                    Direction &amp; latest sketch
                   </button>
                   {entries.map((e) => {
                     const c = clips.get(e.id);

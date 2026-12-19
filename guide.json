@@ -83,5 +83,18 @@
     "id": "34a9cc5f-30d0-4082-9a08-b5c011e9a312",
     "title": "Family Swim",
     "note": "Keep the symmetrical pool and tiny dinner party. The heads dipping felt too modest for that opening image."
+  },
+  {
+    "id": "take-20261219-112721-7b1813",
+    "title": "The Filing Cabinet",
+    "note": "Shot locally December 19 with LTX-2.5 for 94 seconds of render time. The cabinet leaves the carpet, the lights cut out and his hands never leave the table. It floats well past three inches. The first take, using the sketch word for word, stayed on the floor in near silence. Describe the lift, the gap and the sound as separate physical events.",
+    "local": {
+      "model": "LTX-2.5 · Local",
+      "duration": 3,
+      "resolution": "576×384",
+      "aspect_ratio": "3:2",
+      "generate_audio": true,
+      "prompt": "The heavy olive green filing cabinet levitates. It lifts straight up off the carpet in one smooth motion, its whole base leaving the floor, and floats in mid-air with a clear dark gap of empty space underneath it. A shadow spreads on the carpet below the floating cabinet, and the cabinet sways slightly as it hangs there. As it rises, the fluorescent ceiling lights flicker and dim and the whole room darkens. The man in the short-sleeved white dress shirt keeps both hands pressed flat on the folding table and turns his head to stare at the floating cabinet. Static camera on a tripod, no camera movement. Loud sound: a long, deep, groaning creak of straining wood and metal as the building strains, a steel rattle from the cabinet drawers, and the electric buzz of the lights dropping in pitch. No dialogue, no music."
+    }
   }
 ]

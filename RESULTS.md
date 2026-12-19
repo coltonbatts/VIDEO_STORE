@@ -26,8 +26,9 @@ All takes: 576 × 384, 24 fps, 73 frames (3 s).
 2. **Image→video, cast still, seed 42:** both hold the composition. **LTX barely moves**: frames 0, 36 and 72 are
    nearly identical. **Wan has real performance motion** (head tilts, expression changes) with mild identity drift on
    the right-hand character.
-3. **Image→video, motorboat drifting left, seed 73:** LTX is close to a still frame again. Wan adds water and camera
-   motion, but the boat doesn't really drift left either. Neither follows the motion instruction well.
+3. **Image→video, motorboat drifting left, seed 73:** in LTX the boat does drift left, slowly (its bow moves about
+   50 px across a 640 px frame, checked at frames 0, 36 and 72), with a steady shoreline. Wan adds water and
+   background motion. (Corrected: an earlier version of this note said LTX barely moved here.)
 
 ## Recommendation for this machine
 
@@ -41,11 +42,17 @@ All takes: 576 × 384, 24 fps, 73 frames (3 s).
 
 ## Open items (in priority order)
 
-1. **Wan text→video is broken.** Suspects: 576×384 is far from TI2V-5B's native ~1280×704 (likely the cause), the empty
-   negative prompt, or VAE tiling seams. Next test: one Wan text take at 704×480 or the native size, 20 steps, same
-   seed. This needs your go-ahead because peak memory will rise above 50 GiB.
-2. **LTX motion is too weak in image mode.** Try a stronger motion prompt and more steps (11 → 20) on the cast still,
-   then compare against Wan pair 2.
+1. **Wan text→video is broken, and resolution isn't the main cause.** Tested 2026-12-19 11:23 at 704×480, 20 steps,
+   seed 42, same prompt and flags (`../Dennis-LTX/claude-tests/wan-t2v-704x480/`). It took 1795 s (VAE decode 257 s)
+   with a **43.3 GiB peak**, lower than 576×384 at 40 steps. The rainbow noise is gone, but there's still no coherent
+   boat: the frame is washed out with horizontal banding and the shoreline pops in late (`results/wan-t2v-fix.png`).
+   Image→video uses the same flags and works, so the likely culprit is text mode without an image anchor plus
+   `--no-negative-prompt` at CFG 5. Wan normally ships a default negative prompt. **That prompt alone is not the fix:** Codex
+   already ran the 576×384 lake take with it at 40 steps and it was still glitched. See "Wan retests" below. Native
+   1280×704 remains untested.
+2. **LTX image motion responds to the prompt.** The filing cabinet sketch below stayed still with a loose prompt and
+   moved with an explicit one. More steps are not an option: the distilled schedule is fixed at 8+3, and a larger
+   step count returns the same table. The cast still has not been retried with a stronger prompt.
 3. **Unbenchmarked:** 4–5 s takes, square format, and every resolution above 576×384 on both engines.
 4. **Mission scope still open:** interpolation (`finish_lab.py` exists, no measured output yet), depth camera moves
    and keyframe workflows.
@@ -55,3 +62,28 @@ All takes: 576 × 384, 24 fps, 73 frames (3 s).
 `npm run build` ✓ · `npm test` 54/54 ✓ · `python3 tests/local_lab.py` 6/6 ✓.
 The Python tests use macOS-only `/usr/bin/time -l` and `st_birthtime`, so they fail on Linux. That's expected,
 because the lab only targets macOS.
+
+## Wan retests, text→video, seed 42, 73 frames
+
+| Run | Steps | Wall time | Peak footprint | Result |
+|---|---|---|---|---|
+| 576×384, default negative prompt | 40 | 1111 s | 50.1 GiB | Boat readable, water and colour still glitched |
+| 704×480, no negative prompt | 20 | 1796 s, overlapped another render | 43.3 GiB | Streaked water, boat cropped at the corner. Unusable |
+| 1280×704, default negative prompt | 27 of 40 | Stopped at 4128 s | not recorded | **No video.** Memory guard stopped it |
+
+The 1280×704 run averaged about 125 s per step for its first 20 steps. A second Claude session started the 704×480
+run at 10:53:35 while it was still going. Steps then took about 228 s, and the guard stopped the native run at 11:19:32,
+when memory pressure went critical as the 704×480 run reached its decode. So this does not show that 1280×704 is too
+big for this Mac, and it does not show that it fixes the picture. Uncontended, 40 steps at 125 s is about 83 minutes
+before decode. Both runs' times after 10:53 are contaminated.
+
+## Filing cabinet sketch, local LTX, 576×384, 73 frames, 11 steps, seed 1994
+
+| Pass | Take | Wall time | Result |
+|---|---|---|---|
+| Opening still (text→video, frame 0) | `take-20261219-112350-09e754` | 89.7 s | Used as the opening frame |
+| Sketch, word for word | `take-20261219-112531-ef6a75` | 94.4 s | Rejected: cabinet stays down, lights stay on, audio averages −63 dB |
+| Stronger motion prompt | `take-20261219-112721-7b1813` | 94.3 s | **Kept**: cabinet floats, lights cut at about 1.9 s, audio averages −19 dB |
+
+Total 278.4 s of render time. The kept take rises well past three inches. Its audio was checked by level and
+spectrogram, not by ear.
