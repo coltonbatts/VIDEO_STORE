@@ -30,7 +30,9 @@ export type Catalog = {
   collections: { id: number; name: string }[];
   members: { collection: number; asset: string }[];
 };
+export type Take = { id: string; at: number; model: string; prompt: string; seconds: number };
 export type Asset = {
+  take?: Take;
   id: string;
   name: string;
   kind: string;
@@ -96,7 +98,7 @@ function imported(f: Import): Asset {
   };
 }
 
-export function catalogAssets(clips: Clip[], data?: Catalog): Asset[] {
+export function catalogAssets(clips: Clip[], data?: Catalog, takes: Take[] = []): Asset[] {
   const sources = new Map(data?.titles.map((t) => [t.asset, t.source]));
   const jobs = clips.filter((c) => c.video && !c.demo).map(generated);
   const byId = new Map(jobs.map((a) => [a.id, a]));
@@ -115,7 +117,13 @@ export function catalogAssets(clips: Clip[], data?: Catalog): Asset[] {
         : asset.detail,
     };
   });
-  return [...jobs, ...files].sort((a, b) => b.at - a.at);
+  const saved = new Set(files.map(f => f.name));
+  const local = takes.filter(t => !saved.has(t.id + ".mp4")).map((t): Asset => ({
+    id: t.id, at: t.at, name: t.prompt || t.id, take: t, favorite: false,
+    playable: true, src: "/api/local/" + t.id, kind: "Generated", model: t.model,
+    detail: t.model + " · Local", prompt: t.prompt,
+  }));
+  return [...jobs, ...files, ...local].sort((a, b) => b.at - a.at);
 }
 export function demoAsset(c: Clip, name: string, favorite: boolean): Asset {
   const asset = generated(c);

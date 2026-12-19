@@ -1,0 +1,144 @@
+.engines {
+  display: flex;
+  gap: 6px;
+}
+.engines button {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 8px;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.engines button[aria-pressed="true"] {
+  background: #eff5da;
+  border-color: var(--lime);
+  color: #354406;
+}
+.engines small,
+.ltx small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ltx {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.ltxPanel {
+  padding: clamp(16px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #f0f5df, #fff 75%);
+}
+.ltxPanel h2 {
+  font-size: clamp(20px, 2.2vw, 32px);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.ltxPanel p,
+.bill p {
+  color: var(--muted);
+  margin: 12px 0;
+}
+.ltxStage {
+  display: grid;
+  grid-template-columns: 112px 1fr 65px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  margin-top: 22px;
+}
+.ltxStage progress {
+  width: 100%;
+  accent-color: var(--lime);
+}
+.ltx video,
+.ltx select {
+  width: 100%;
+  max-height: 50vh;
+}
+.ltx a {
+  color: var(--lime);
+}
+.bill select,
+.ltx select {
+  background: var(--field);
+  padding: 9px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+.bill .primary:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+.labFacts,
+.labQueue {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.labFacts p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+.labQueue > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  align-items: center;
+}
+.labQueue small {
+  display: block;
+}
+.labQueue button,
+.labPair + button {
+  color: var(--lime);
+  font-weight: 600;
+}
+.labPair {
+  display: flex;
+  gap: 6px;
+  background: #171816;
+  align-items: center;
+}
+.labPair video {
+  min-width: 0;
+  flex: 1;
+}
+.ltx select {
+  min-width: 0;
+  max-width: 100%;
+}
+.ltx {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bill input[type="number"] {
+  width: 138px;
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 4px;
+}
+.labReadout {
+  display: flex;
+  gap: 6px;
+}
+.labReadout div {
+  flex: 1;
+  min-width: 0;
+}
+.labReadout small {
+  display: block;
+  margin-top: 4px;
+}
+.matchTake {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.matchTake:disabled {
+  opacity: 0.55;
+}

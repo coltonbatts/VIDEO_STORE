@@ -1,5 +1,7 @@
+import { useLocalCreate } from "./LocalCreate";
+import { StyleGuide } from "./StyleGuide";
 import { Compare } from "./Compare";
-import { seedanceOutput } from "./shared";
+import { pricedSeedance, seedanceOutput } from "./shared";
 import { Town } from "./TownBrowser";
 import { ClipPrompt } from "./ClipPrompt";
 import { ModelsGuide, ModelHint } from "./ModelsGuide";
@@ -42,6 +44,8 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import "./opening.css";
+import { ArrowUp, ImagePlus } from "lucide-react";
 import { Store } from "./Store";
 import {
   defaults,
@@ -209,6 +213,16 @@ function App() {
   useEffect(() => {
     const route = () => {
       const [kind, id] = location.hash.slice(1).split("/");
+      if (kind === "create") {
+        setLocal(true);
+        go(0);
+        return;
+      }
+      if (kind === "store") {
+        browse(true);
+        go(3);
+        return;
+      }
       if (kind === "vibes") {
         go(3);
         browse(false);
@@ -222,7 +236,7 @@ function App() {
       }
       if (kind === "clip") {
         select(id);
-        go(0);
+        setLocal(false); go(0);
       }
     };
     route();
@@ -230,7 +244,7 @@ function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   const [actual, changeActual] = useState("");
-  const [page, go] = useState(3),
+  const [page, go] = useState(5),
     [models, list] = useState<Model[]>([]),
     [fresh, live] = useState(false),
     [history, save] = useState<Clip[]>([]),
@@ -261,6 +275,8 @@ function App() {
     );
   const modal = useRef<HTMLDialogElement>(null);
   const finalPrompt = compose(draft.prompt, style);
+  const [local, setLocal] = useState(true);
+  const ltx = useLocalCreate(local && page === 0, api, finalPrompt, imageMode, draft.image);
   const clips = [
       ...history.filter((x) => !x.experiment || x.revealed),
       ...samples,
@@ -268,7 +284,7 @@ function App() {
     c = clips.find((x) => x.id === focus) ?? clips[0],
     m = models.find((x) => x.id === draft.model);
   const nativeOutput =
-    m?.id === "bytedance/seedance-2.0" && !imageMode
+    pricedSeedance(m?.id) && !imageMode
       ? seedanceOutput(draft)
       : null;
   const cost = m ? price(m, draft, imageMode) : null;
@@ -288,7 +304,7 @@ function App() {
   const report = (e: unknown) =>
     warn(e instanceof Error ? e.message : String(e));
   useEffect(() => {
-    if (page !== 3 && page !== 2) return;
+    if (page !== 5 && page !== 3 && page !== 2) return;
     const stream = new EventSource("/api/library-events");
     let retry: number | undefined;
     function catchUp() {
@@ -315,8 +331,8 @@ function App() {
     load().catch(report);
   }, []);
   useEffect(() => {
-    if (page !== 3 && !budget) Promise.all([funds(), refresh()]).catch(report);
-  }, [page]);
+    if (page !== 3 && page !== 5 && !(local && page === 0) && (!budget || !models.length)) Promise.all([funds(), refresh()]).catch(report);
+  }, [page, local]);
   useEffect(() => {
     if (
       !history.some(
@@ -344,7 +360,7 @@ function App() {
       prompt: draft.prompt,
       image: img ? draft.image : undefined,
     });
-    go(0);
+    setLocal(false); go(0);
     warn("");
   }
   function setMode(img: boolean) {
@@ -353,7 +369,7 @@ function App() {
       const next =
         models.find((x) => x.id === "alibaba/wan-3.0") ??
         models.find((x) => supports(x, img));
-      if (next) return choose(next, img);
+      if (next) { const offline = local; choose(next, img); setLocal(offline); return; }
     }
     mode(img);
     patch({ image: undefined });
@@ -472,7 +488,7 @@ function App() {
               className={"tile " + (x === c ? "selected" : "")}
               onClick={() => {
                 select(x.id);
-                go(0);
+                setLocal(false); go(0);
                 window.scrollTo(0, 0);
               }}
             >
@@ -511,6 +527,13 @@ function App() {
       </div>
     );
   }
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const [offset, rotate] = useState(0);
+  const recent = clips.filter(x => !x.demo && x.video && x.thumbnail && x.prompt);
+  function openCreate() {
+    setLocal(true); go(0);
+    window.scrollTo(0, 0);
+  }
   const records = modelTrackRecord(history);
   const reason =
     (finalPrompt.length > 4000
@@ -528,12 +551,17 @@ function App() {
             : "");
   return (
     <>
-      <header>
+      <header className={page === 5 ? "landing" : ""}>
         <div className="hall">
-          <div className="brand">
+          <button className="brand" aria-label="Video Store home" onClick={() => {
+            window.history.replaceState(null, "", location.pathname);
+            jump("");
+            go(5);
+            window.scrollTo(0, 0);
+          }}>
             <img src="/icon.svg" alt="" />
             Video Store
-          </div>
+          </button>
         </div>
         <div className="bar">
           <nav>
@@ -560,7 +588,7 @@ function App() {
               );
             })}
           </nav>
-          {page === 3 && !budget ? (
+          {(page === 5 || (page === 0 && local)) ? <div className="account"><small>Local studio · $0</small></div> : page === 3 && !budget ? (
             <div className="account">
               <small>Local library</small>
             </div>
@@ -607,6 +635,54 @@ function App() {
             </button>
           </div>
         )}
+        {page === 5 && (
+          <section className="opening">
+            <div className="intro">
+              <h1>What do you want to film?</h1>
+              <div className="composer">
+                <textarea ref={composer} autoFocus aria-label="Scene prompt"
+                  placeholder="Describe a scene, a camera move, a mood…"
+                  value={draft.prompt} onChange={e => patch({prompt: e.target.value})}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      if (draft.prompt.trim()) openCreate();
+                    }
+                  }} />
+                <div className="composeTools">
+                  {draft.image ? (
+                    <button onClick={() => setMode(false)} aria-label="Remove first frame">
+                      <img src={draft.image} alt="" /> First frame <X />
+                    </button>
+                  ) : (
+                    <button onClick={() => { setMode(true); openCreate(); }}>
+                      <ImagePlus /> First frame
+                    </button>
+                  )}
+                  <button onClick={() => tryPrompt(draft.prompt)}><FlaskConical /> Experiment</button>
+                  <button className="nextScene" disabled={!draft.prompt.trim()} onClick={openCreate}
+                    title="Continue to generation settings" aria-label="Continue to generation settings"><ArrowUp /></button>
+                </div>
+              </div>
+            </div>
+            {recent.length > 0 && <>
+              <div className="shelfTitle">
+                <h2>From your store</h2>
+                {recent.length > 5 && <button aria-label="Shuffle scenes" onClick={() => rotate((offset + 5) % recent.length)}><Shuffle /></button>}
+                <button onClick={() => {browse(true); go(3)}}>View all <ArrowRight /></button>
+              </div>
+              <div className="sceneShelf">
+                {recent.slice(offset).concat(recent.slice(0, offset)).slice(0, 10).map(x => (
+                  <button key={x.id} title={x.prompt} aria-label={"Use prompt: " + x.prompt}
+                    onClick={() => { patch({prompt: x.prompt}); composer.current?.focus(); window.scrollTo(0,0); }}>
+                    <img src={x.thumbnail} alt="" />
+                    <span>Use prompt <ArrowUp /></span>
+                  </button>
+                ))}
+              </div>
+            </>}
+          </section>
+        )}
         {page === 0 && (
           <div className="workspace">
             <aside>
@@ -615,7 +691,11 @@ function App() {
                 <button
                   title="Reset"
                   onClick={() => {
-                    if (m) {
+                    if (local) {
+                      clearStyle();
+                      patch({prompt: "", image: undefined});
+                      mode(false);
+                    } else if (m) {
                       clearStyle();
                       edit(defaults(m));
                       mode(!!m.required_input_modalities?.includes("image"));
@@ -625,6 +705,10 @@ function App() {
                 >
                   <RefreshCcw />
                 </button>
+              </div>
+              <div className="engines">
+                <button aria-pressed={local} onClick={() => setLocal(true)}><strong>LTX / Wan</strong><small>Local · $0</small></button>
+                <button aria-pressed={!local} onClick={() => setLocal(false)}><strong>OpenRouter</strong><small>Paid cloud models</small></button>
               </div>
               <div className="tabs">
                 {["Text to video", "Image to video"].map((x, i) => (
@@ -682,6 +766,7 @@ function App() {
               <div>
                 <div className="line">
                   <label htmlFor="prompt">Prompt</label>
+                  <StyleGuide history={history} value={draft.prompt} update={prompt => patch({prompt})} />
                   <button
                     className="link"
                     onClick={() =>
@@ -708,6 +793,7 @@ function App() {
                 </div>
               </div>
               <StyleInput key={revision} value={style} onChange={apply} />
+              {local ? ltx.controls : <>
               <div>
                 <div className="line">
                   <label htmlFor="model">Model</label>
@@ -765,7 +851,7 @@ function App() {
                         "aspect_ratio",
                         m.supported_aspect_ratios?.filter(
                           (aspect_ratio) =>
-                            m.id !== "bytedance/seedance-2.0" ||
+                            !pricedSeedance(m.id) ||
                             seedanceOutput({ ...draft, aspect_ratio }),
                         ) ?? [],
                         Ratio,
@@ -781,6 +867,9 @@ function App() {
                           value={draft[k] ?? ""}
                           onChange={(e) =>
                             patch({
+                              ...(k === "resolution" && pricedSeedance(m.id) &&
+                                !seedanceOutput({ ...draft, resolution: e.target.value })
+                                ? { aspect_ratio: "16:9" } : {}),
                               [k]:
                                 k === "duration"
                                   ? +e.target.value
@@ -866,8 +955,9 @@ function App() {
                     : "Confirm each run before spending"}
                 </small>
               </div>
+              </>}
             </aside>
-            <section>
+            {local ? ltx.preview : <section>
               <div className="line preview">
                 <h1>Preview</h1>
                 <div className="actions">
@@ -959,7 +1049,7 @@ function App() {
                 </button>
               </div>
               {grid(clips.slice(0, 4))}
-            </section>
+            </section>}
           </div>
         )}
         {page === 4 && (
@@ -981,7 +1071,7 @@ function App() {
             reload={() => Promise.all([load(), funds()])}
             open={(clip, copy) => {
               select(clip.id);
-              go(0);
+              setLocal(false); go(0);
               if (copy) reuse(clip).catch(report);
             }}
           />
@@ -1066,6 +1156,10 @@ function App() {
                     rememberDraft({ ...(experimentDraft ?? { prompt: "" }), image });
                     jump("");
                     go(4);
+                  } else if (local) {
+                    patch({ image });
+                    mode(true);
+                    go(0);
                   } else {
                     const options = models.length
                       ? models
@@ -1085,7 +1179,7 @@ function App() {
                     list(options);
                     setQuote(undefined);
                     mode(true);
-                    go(0);
+                    setLocal(false); go(0);
                   }
                   warn("");
                   window.scrollTo(0, 0);
@@ -1118,7 +1212,7 @@ function App() {
                     go(4);
                   } else {
                     select(c.id);
-                    go(0);
+                    setLocal(false); go(0);
                   }
                   window.scrollTo(0, 0);
                 }}

@@ -1,0 +1,108 @@
+dialog.fieldGuide {
+  width: min(1160px, 96vw);
+  max-height: 94dvh;
+  padding: 20px;
+  line-height: 1.5;
+}
+.guideLayout {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 16px;
+}
+.guideIndex,
+.guideRead,
+.guideWork {
+  max-height: 74dvh;
+  overflow: auto;
+  padding-right: 6px;
+}
+.guideIndex button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.guideIndex button:hover,
+.guideUse {
+  background: var(--field);
+}
+.guideIndex button[aria-pressed="true"] {
+  background: #e6edcd;
+  color: #36460c;
+}
+.guideIndex img {
+  width: 54px;
+  height: 40px;
+  object-fit: cover;
+}
+.guideRead,
+.guideWork {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.guideRead > * {
+  flex-shrink: 0;
+}
+.guideRead h3 {
+  font: 26px Georgia;
+}
+.guideRead video {
+  width: 100%;
+  height: clamp(170px, 29vh, 320px);
+  background: #151610;
+}
+.guideRead p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.guideUse {
+  border: 1px solid var(--line);
+  padding: 10px;
+}
+.guideWork textarea {
+  flex: 1;
+  min-height: 180px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.guideWork p {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 850px) {
+  .guideLayout {
+    display: block;
+  }
+  .guideIndex {
+    display: flex;
+    overflow-x: auto;
+    margin-bottom: 14px;
+  }
+  .guideIndex button {
+    flex: none;
+    width: 145px;
+  }
+  .guideRead,
+  .guideWork {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+  .guideWork {
+    margin-top: 20px;
+  }
+}
+.guideRead p,
+.guideWork p {
+  margin: 0;
+}
+.guideWork .primary {
+  background: #455611;
+  color: white;
+}

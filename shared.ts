@@ -107,12 +107,21 @@ const seedanceSizes: Record<string, Record<string, Pixels>> = {
     "21:9": [4398, 1886],
   },
 };
+export function pricedSeedance(id?: string) {
+  return id === "bytedance/seedance-2.0" || id === "bytedance/seedance-2.5" || id === "bytedance/seedance-2.5-flash";
+}
+
 export function seedanceOutput(
-  d: Pick<Draft, "resolution" | "aspect_ratio" | "duration">,
+  d: Pick<Draft, "resolution" | "aspect_ratio" | "duration" | "model">,
 ) {
   const ratio = d.aspect_ratio;
   const landscape = ratio === "3:4" ? "4:3" : ratio === "9:16" ? "16:9" : ratio;
-  const pair = seedanceSizes[d.resolution.toLowerCase()]?.[landscape];
+  const resolution = d.resolution.toLowerCase();
+  const modern = d.model !== "bytedance/seedance-2.0";
+  // Only quote 1080p shapes where provider and native dimensions agree.
+  if (modern && (resolution === "4k" || (resolution === "1080p" && landscape !== "16:9"))) return null;
+  const pair = modern && resolution === "480p" && landscape === "16:9"
+    ? [854, 480] : seedanceSizes[resolution]?.[landscape];
   if (!Array.isArray(pair)) return null;
   const [width, height] = landscape === ratio ? pair : [pair[1], pair[0]];
   // Include the starting frame. A four-second 24 fps render has 97 frames.
@@ -142,7 +151,7 @@ export function price(m: Model, d: Draft, image = !!d.image) {
   const only = (pattern: RegExp) =>
     Object.keys(p).every((k) => pattern.test(k));
   // https://openrouter.ai/bytedance/seedance-2.0
-  if (m.id === "bytedance/seedance-2.0") {
+  if (pricedSeedance(m.id)) {
     if (
       image ||
       !only(/^video_tokens(_1080p|_4k)?(_with_video_input|_without_audio)?$/)

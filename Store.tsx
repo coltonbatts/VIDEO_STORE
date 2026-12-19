@@ -4,7 +4,7 @@ import { Heart, Plus, Upload, X, Search } from "lucide-react";
 import { type Clip, money } from "./shared";
 import { blind } from "./compareClips";
 import "./store.css";
-import { catalogAssets, assetText, type Asset, type Catalog, type Reference } from "./assets";
+import { catalogAssets, assetText, type Take, type Asset, type Catalog, type Reference } from "./assets";
 const pageSize = 120;
 
 export function Store({
@@ -69,7 +69,23 @@ export function Store({
     if (selected) dialog.current?.showModal();
     else dialog.current?.close();
   }, [selected]);
-  const assets = useMemo(() => catalogAssets(clips, data), [clips, data]);
+  const [takes, setTakes] = useState<Take[]>([]);
+  useEffect(() => {
+    let stopped = false;
+    let timer: number;
+    async function update() {
+      try {
+        const rows = await api("local/catalog");
+        if (!stopped) setTakes(rows);
+      } catch {
+        if (!stopped) say("Local takes unavailable. Retrying…");
+      }
+      if (!stopped) timer = window.setTimeout(update, 15000);
+    }
+    void update();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, []);
+  const assets = useMemo(() => catalogAssets(clips, data, takes), [clips, data, takes]);
   const active = assets.find((a) => a.id === selected);
   const memberships = useMemo(() => {
     const groups = new Map<number, Set<string>>();
@@ -469,24 +485,24 @@ export function Store({
                 open(a.id);
               }}
             >
-              <img
+              {a.take ? <video muted playsInline preload="metadata" src={a.src + "#t=0.1"} aria-label={a.name} /> : <img
                 loading="lazy"
                 src={posters[a.id] || a.poster}
                 alt={a.name}
                 onError={() => markPoster((prev) => ({ ...prev, [a.id]: "" }))}
-              />
+              />}
               <span>
                 {a.kind === "Images"
                   ? a.file?.parent
                     ? "Variation"
                     : "Still"
-                  : (a.clip?.duration ?? a.file?.duration ?? 0).toFixed(1) +
+                  : (a.take?.seconds ?? a.clip?.duration ?? a.file?.duration ?? 0).toFixed(1) +
                     " s"}
               </span>
             </button>
             <div>
               <button onClick={() => open(a.id)}>{a.name}</button>
-              {heart(a)}
+              {!a.take && heart(a)}
             </div>
             <small>
               {a.detail} · {new Date(a.at).toLocaleDateString()}
@@ -503,7 +519,17 @@ export function Store({
           open("");
         }}
       >
-        {active && (
+        {active?.take ? (
+          <>
+            <div className="viewerBar">
+              <strong>{active.detail} · {active.id}</strong>
+              <button aria-label="Close" onClick={() => open("")}><X /></button>
+            </div>
+            <video style={{width:"100%", maxHeight:"60vh"}} src={active.src} controls playsInline />
+            <p>{active.name}</p>
+            <a href={active.src} download={active.id + ".mp4"}>Download</a>
+          </>
+        ) : active && (
           <>
             <div className="viewerBar">
               <strong>{active.name}</strong>

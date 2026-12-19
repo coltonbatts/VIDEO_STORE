@@ -1,0 +1,460 @@
+"""One offline renderer per Dennis-LTX installation. Use from VIDEO_STORE."""
+
+import base64, contextlib, fcntl, json, os, re, secrets, shutil, signal, subprocess, sys, time
+from pathlib import Path
+import wan_backend
+
+root = Path("../Dennis-LTX").resolve()
+sys.path.insert(0, str(root / "monitor"))
+from monitor import status
+
+cli = root / "runtime/.venv/bin/ltx-2-mlx"
+GiB = 2**30
+
+
+def sysval(key):
+    return subprocess.check_output(["sysctl", "-n", key], text=True).strip()
+
+
+def machine():
+    ram = int(sysval("hw.memsize")) / GiB
+    free = shutil.disk_usage(root).free / GiB
+    missing, size = [], 0
+    try:
+        files = json.loads((root / "manifest.json").read_text())["siblings"]
+        if not any(
+            f["rfilename"] == "transformer-distilled.safetensors" for f in files
+        ):
+            raise ValueError
+        for f in files:
+            p = root / "model" / f["rfilename"]
+            size += f["size"]
+            if not p.is_file() or p.stat().st_size != f["size"]:
+                missing.append(p.name)
+    except (ValueError, OSError, KeyError):
+        missing.append("model manifest")
+    if not os.access(cli, os.X_OK):
+        missing.append("ltx-2-mlx")
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        missing.append("FFmpeg and FFprobe")
+    reason = (
+        "Check " + ", ".join(missing)
+        if missing
+        else "Use a 64 GiB Apple Silicon Mac for this Q8 profile"
+        if ram < 64 or os.uname().machine != "arm64"
+        else "Keep 12 GiB free for renders and swap"
+        if free < 12
+        else "Waiting for normal memory pressure"
+        if sysval("kern.memorystatus_vm_pressure_level") != "1"
+        else ""
+    )
+    return dict(
+        chip=sysval("machdep.cpu.brand_string"),
+        ram=ram,
+        free=int(free),
+        size=round(size / GiB, 1),
+        reason=reason,
+        wanReason=wan_backend.check(),
+    )
+
+
+@contextlib.contextmanager
+def lock(name, wait=True):
+    with (root / name).open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except BlockingIOError:
+            yield None
+        else:
+            yield handle
+
+
+def records():
+    for p in root.glob("take-*/lab.json"):
+        if p.resolve().parent.parent == root and not p.parent.is_symlink():
+            item = json.loads(p.read_text())
+            item.setdefault("engine", "ltx")
+            item.setdefault("steps", 11)
+            yield p.parent, item
+
+
+def write(folder, item, state):
+    item["state"] = state
+    tmp = folder / "lab.tmp"
+    tmp.write_text(json.dumps(item))
+    tmp.replace(folder / "lab.json")
+
+
+def external():
+    return (
+        subprocess.run(
+            [
+                "pgrep",
+                "-f",
+                "[l]tx-2-mlx generate|[m]lx_video.models.wan_2.generate --model-dir",
+            ],
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+
+
+def prepare(data, source=None):
+    prompt, seconds = data.get("prompt"), data.get("seconds")
+    seed = data.get("seed", secrets.randbelow(2147483647))
+    if (
+        not isinstance(prompt, str)
+        or not 0 < len(prompt.strip()) <= 4000
+        or "\0" in prompt
+    ):
+        raise ValueError("Enter a prompt up to 4,000 characters.")
+    if type(seconds) != int or seconds not in (3, 4, 5, 7, 15, 30, 60, 120):
+        raise ValueError("Choose a supported duration.")
+    if type(seed) != int or not 0 <= seed < 2147483648:
+        raise ValueError("Seed must be an integer from 0 to 2147483647.")
+    engine = data.get("engine", "ltx")
+    steps = data.get("steps", 40)
+    if engine not in ("ltx", "wan"):
+        raise ValueError("Unknown local model.")
+    if engine == "wan":
+        if type(steps) != int or steps not in (20, 40) or seconds > 5:
+            raise ValueError("Wan supports 3–5 seconds at 20 or 40 steps.")
+        reason = wan_backend.check()
+        if reason:
+            raise ValueError(reason)
+    image = data.get("image")
+    if image:
+        if not isinstance(image, str):
+            raise ValueError("Choose a starting image.")
+        match = re.fullmatch(
+            r"data:image/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", image
+        )
+        if not match:
+            raise ValueError("Choose a PNG, JPEG or WebP.")
+        image = base64.b64decode(match[1], validate=True)
+        if len(image) > 8388608:
+            raise ValueError("Choose an image under 8 MB.")
+    wide = data.get("wide") is True and seconds <= 15
+    w, h, fps = (
+        (576, 384, 24)
+        if wide
+        else (576, 576, 24)
+        if seconds <= 15
+        else (512, 384, 24)
+        if seconds == 30
+        else (448, 320, 24)
+        if seconds == 60
+        else (384, 256, 18)
+    )
+    name = "take-" + time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
+    folder = root / name
+    folder.mkdir(mode=0o700)
+    (folder / "prompt.txt").write_text(prompt)
+    frame = folder / "opening.png"
+    if source:
+        shutil.copyfile(source, frame)
+    elif image:
+        original = folder / "source.img"
+        original.write_bytes(image)
+        subprocess.run(
+            ["sips", "-s", "format", "png", "--out", str(frame), str(original)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        original.unlink()
+    frames = round(seconds * fps / 8) * 8 + 1
+    item = dict(
+        name=name,
+        engine=engine,
+        steps=steps if engine == "wan" else 11,
+        created=time.time_ns(),
+        seconds=seconds,
+        seed=seed,
+        width=w,
+        height=h,
+        wide=wide,
+        fps=fps,
+        frames=frames,
+        mode="Image" if frame.exists() else "Text",
+    )
+    write(folder, item, "Queued")
+    return folder
+
+
+def render(folder, item, handle):
+    args = [
+        str(cli),
+        "generate",
+        "--model",
+        str(root / "model"),
+        "--distilled",
+        "--video-decoder",
+        "conv",
+    ]
+    if item["mode"] == "Image":
+        args += ["--image", str(folder / "opening.png")]
+    for flag, key in [
+        ("width", "width"),
+        ("height", "height"),
+        ("frames", "frames"),
+        ("frame-rate", "fps"),
+        ("seed", "seed"),
+    ]:
+        args += ["--" + flag, str(item[key])]
+    temp = folder / "partial.mp4"
+    args += ["--output", str(temp)]
+    import shlex
+
+    env = dict(
+        os.environ,
+        HF_HUB_OFFLINE="1",
+        LTX2_COMPUTE_DTYPE="float16",
+        PYTHONUNBUFFERED="1",
+    )
+    wan = item.get("engine") == "wan"
+    if wan:
+        args = wan_backend.command(folder, item, temp, env)
+    (folder / "run.sh").write_text(
+        "# Offline run record only\n# " + shlex.join(args) + "\n"
+    )
+    args.append("--prompt=" + (folder / "prompt.txt").read_text())
+    started = time.monotonic()
+    cancel = folder / "cancel"
+    with (folder / "render.log").open("xb") as log:
+        commands = [
+            ["/usr/bin/time", "-l", *args],
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-xerror",
+                "-i",
+                str(temp),
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a:0?" if wan else "0:a:0",
+                "-f",
+                "null",
+                "-",
+            ],
+        ]
+        for command in commands:
+            if cancel.exists():
+                return "Cancelled"
+            proc = subprocess.Popen(
+                command,
+                cwd=root,
+                env=env,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+                pass_fds=(handle.fileno(),),
+            )
+            while proc.poll() is None:
+                if cancel.exists():
+                    os.killpg(proc.pid, signal.SIGTERM)
+                    try:
+                        proc.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                        proc.wait()
+                    return "Cancelled"
+                time.sleep(0.4)
+            if proc.returncode:
+                return "Failed"
+    video = json.loads(
+        subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_streams",
+                "-of",
+                "json",
+                str(temp),
+            ]
+        )
+    )["streams"][0]
+    if any(
+        int(video[field]) != item[key]
+        for field, key in [
+            ("width", "width"),
+            ("height", "height"),
+            ("nb_frames", "frames"),
+        ]
+    ):
+        raise ValueError("Unexpected geometry or frame count")
+    from fractions import Fraction
+
+    if Fraction(video["avg_frame_rate"]) != item["fps"]:
+        raise ValueError("Unexpected frame rate")
+    log_text = (folder / "render.log").read_text(errors="replace")
+    for field, pattern in [
+        ("generation", r"([0-9.]+) real\s+"),
+        ("rssGiB", r"(\d+)\s+maximum resident set size"),
+    ]:
+        match = re.search(pattern, log_text)
+        if match:
+            item[field] = round(float(match[1]) / (GiB if field == "rssGiB" else 1), 2)
+    peak = re.search(
+        r"(\d+)\s+peak memory footprint",
+        (folder / "render.log").read_text(errors="replace"),
+    )
+    if peak:
+        item["peakGiB"] = round(int(peak[1]) / GiB, 2)
+    item.update(
+        wall=round(time.monotonic() - started, 2),
+        mb=round(temp.stat().st_size / 1e6, 2),
+    )
+    with lock(".create.lock"):
+        if cancel.exists():
+            return "Cancelled"
+        temp.rename(folder / "output.mp4")
+        write(folder, item, "Saved")
+    return "Saved"
+
+
+def worker():
+    with lock(".lab-worker", False) as handle:
+        if handle is None:
+            return
+        while True:
+            with lock(".create.lock"):
+                queue = sorted(
+                    ((p, i) for p, i in records() if i["state"] == "Queued"),
+                    key=lambda pair: pair[1]["created"],
+                )
+                if not queue or external() or machine()["reason"]:
+                    return
+                folder, item = queue[0]
+                if item.get("engine") == "wan" and (reason := wan_backend.check()):
+                    (folder / "error.txt").write_text(reason)
+                    write(folder, item, "Failed")
+                    continue
+                write(folder, item, "Rendering")
+            try:
+                result = render(folder, item, handle)
+            except Exception as error:
+                (folder / "error.txt").write_text(str(error))
+                result = "Failed"
+            if result != "Saved":
+                with lock(".create.lock"):
+                    write(folder, item, result)
+
+
+def snapshot(data=None):
+    info = machine()
+    entries = sorted(records(), key=lambda pair: -pair[1]["created"])
+    with lock(".lab-worker", False) as lease:
+        busy = lease is None or external()
+        for folder, item in entries:
+            if item["state"] == "Rendering" and not busy:
+                write(
+                    folder,
+                    item,
+                    "Saved" if (folder / "output.mp4").exists() else "Interrupted",
+                )
+    if data is not None:
+        if not isinstance(data, dict):
+            raise ValueError("Expected a local request.")
+        action = data.get("action", "enqueue")
+        match = next(((p, i) for p, i in entries if p.name == data.get("name")), None)
+        if action == "cancel" and match:
+            p, i = match
+            if i["state"] == "Queued":
+                write(p, i, "Cancelled")
+            elif i["state"] == "Rendering":
+                (p / "cancel").touch()
+        elif info["reason"]:
+            raise ValueError(info["reason"])
+        elif sum(i["state"] == "Queued" for p, i in entries) >= 8:
+            raise ValueError("Eight takes already waiting.")
+        elif (
+            action in ("retry", "counterpart")
+            and match
+            and match[1]["state"] in ("Failed", "Interrupted", "Cancelled", "Saved")
+        ):
+            p, i = match
+            settings = dict(i, prompt=(p / "prompt.txt").read_text())
+            if action == "counterpart":
+                if i["state"] != "Saved" or i["seconds"] > 5:
+                    raise ValueError("Choose a completed 3–5 second take.")
+                settings.update(
+                    engine="ltx" if i["engine"] == "wan" else "wan", steps=40
+                )
+            prepare(
+                settings,
+                p / "opening.png" if i["mode"] == "Image" else None,
+            )
+        elif action == "enqueue":
+            prepare(data)
+        else:
+            raise ValueError("Refresh the take list.")
+        return snapshot()
+    jobs = []
+    index = {p.name: i for p, i in entries}
+    for log in sorted(root.glob("*/render.log"), key=lambda p: -p.stat().st_mtime):
+        if log.resolve().parent.parent != root:
+            continue
+        item = index.get(log.parent.name)
+        if item and item["state"] not in ("Rendering", "Saved"):
+            continue
+        if item and item.get("engine") == "wan":
+            jobs.append(wan_backend.progress(log, item))
+            continue
+        job, _ = status(log)
+        if item:
+            job.update(item)
+        jobs.append(job)
+    active = next((j for j in jobs if j["state"] == "Rendering"), None)
+    pending = [i for p, i in reversed(entries) if i["state"] in ("Queued", "Rendering")]
+    if pending and not busy and not active and not info["reason"]:
+        subprocess.Popen(
+            [sys.executable, __file__, "worker"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    return dict(
+        machine=info,
+        busy=bool(active or busy or pending),
+        queue=pending + [i for p, i in entries if i not in pending][:12],
+        job=active or next((j for j in jobs if j["name"].startswith("take-")), None),
+        saved=[
+            j
+            for j in jobs
+            if re.fullmatch(r"take-\d{8}-\d{6}-[a-f0-9]{6}", j["name"])
+            and j["state"] == "Saved"
+            and (root / j["name"] / "output.mp4").is_file()
+        ],
+    )
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "worker":
+        awake = subprocess.Popen(
+            ["caffeinate", "-i", "-w", str(os.getpid())],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            worker()
+        finally:
+            awake.terminate()
+            awake.wait()
+    else:
+        with lock(".create.lock"):
+            try:
+                print(
+                    json.dumps(
+                        snapshot(
+                            json.load(sys.stdin) if sys.argv[1] == "start" else None
+                        )
+                    )
+                )
+            except ValueError as error:
+                print(json.dumps(dict(error=str(error))))

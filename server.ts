@@ -1,3 +1,4 @@
+import { localRoutes } from "./local.ts";
 import { coalesce } from "./sync.ts";
 import { archive } from "./archive.ts";
 import { createVibes } from "./vibes.ts";
@@ -73,6 +74,8 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "12mb" }));
+if (!recovery) app.use("/api/local", localRoutes());
+else app.get("/api/local/catalog", (_, res) => res.json([]));
 app.use("/api/archive", archive(root));
 app.get("/api/vibes", (_, res) => res.json(vibes.status(lab.history())));
 app.post("/api/vibes", async (req, res) =>
@@ -171,4 +174,15 @@ const server = app.listen(recovery ? 0 : 4317, "127.0.0.1", (error) => {
   setInterval(() => void poll().catch(reportSync), 5000);
   // Catch external cue edits and retry incomplete exports even without new jobs.
   setInterval(() => void syncHistory().catch(reportSync), 60000);
+});
+
+// Retire the separate Seedance library. Old bookmarks open the canonical Store.
+server.once("listening", () => {
+  if (recovery) return;
+  const legacy = express();
+  legacy.get("/", (_, res) => res.redirect(302, "http://127.0.0.1:4317/#store"));
+  const redirect = legacy.listen(4325, "127.0.0.1", error => {
+    if (error) console.warn("Preview redirect unavailable:", error.message);
+  });
+  server.once("close", () => redirect.close());
 });

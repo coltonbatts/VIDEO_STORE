@@ -165,3 +165,37 @@ Git carries code and bundled samples. Follow the [recovery runbook](RECOVERY.md)
 Catalog shows 120 cards per page. Search, collections, favorites and media filters apply to the whole list. Change a filter to start on page one. A favorite update keeps the current page when possible.
 
 Run `npm run benchmark` after `npm ci` with local Chrome, FFmpeg and Node 22. The benchmark builds the client and runs disposable recovery servers on random loopback ports. Allow about 90 seconds. No key, vault, external provider or private media is needed. See [performance results and limits](PERFORMANCE.md).
+
+## Local LTX-2.5
+
+Open [Create](http://127.0.0.1:4317/#create). Local is selected by default. Choose text or an initial image, set duration and click **Generate locally**. The renderer runs offline and continues after the tab closes. OpenRouter retains its separate review flow.
+
+This Mac uses Homebrew Python 3, sips, caffeinate and the sibling Dennis-LTX folder with model, runtime/.venv and monitor/monitor.py. Keep these in place. The optional standalone monitor runs on port 4318. Create polls logs directly and works without that server. Rendering is disabled in recovery.
+
+Each job keeps prompt.txt, run.sh, render.log, optional opening.png and output.mp4 under Dennis-LTX/take-*. One local job runs at a time. Short clips use 576 × 384 or 576 square at 24 fps. Longer presets reduce resolution to fit memory, down to 384 × 256 at 18 fps for two minutes. Times shown are current-pass estimates. After completion select a take to preview, download or **Save to Store** as an import.
+
+### Experimental local queue
+
+Create defaults to a three-second landscape shot. Choose a fixed seed to compare runs. Compare two saved takes before importing. Restart both mutes the players and starts together, with independent controls thereafter. Use Save to Store on the primary take for persistent archive comparison and Titles. Paid OpenRouter generation stays separate. No spend or automatic fallback occurs in the local worker.
+
+Run from VIDEO_STORE with Homebrew Python. Export existing records without launching work with `python3 bench_local.py > takes.csv`. Run `python3 tests/local_lab.py` for isolated queue tests. These examples start new local jobs or make a new output directory.
+
+```sh
+python3 bench_local.py --prompt 'A rowboat rocks on a quiet lake.' --seed 42 --runs 2 > lake.csv
+python3 bench_local.py --prompt 'A rowboat rocks on a quiet lake.' --seed 42 --image opening.png > guided.csv
+../Dennis-LTX/runtime/.venv/bin/python finish_lab.py take.mp4 opening.png finish-trial
+```
+
+Use a new CSV filename each time. The finishing test expects a 73-frame, 576 × 384, 24 fps source. Optional --depth accepts an aligned white-near map. The default depth gradient is tuned for foreground subjects at the sides. Changing the seed, prompt or composition creates a new comparison. Trials include FFmpeg validation in wall time. Process peak comes from macOS time -l when available and does not measure total system memory. Run records contain prompt and image locally. Use the queue to cancel even if the terminal closes.
+
+Queue metadata lives alongside each take in lab.json. Preparing a new request checks the installed manifest's file sizes, CLI, FFmpeg, architecture, RAM, disk and pressure. The 64 GiB and 12 GiB free limits are conservative local defaults. They do not predict a guaranteed fit. Eight waiting jobs maximum. A detached worker holds a file lock, checks other LTX CLI jobs and processes FIFO. The Create status poll wakes waiting jobs after contention, reboot or pressure relief. A lost active worker becomes Interrupted after the renderer exits. Retry makes a separate folder with the same inputs. No partial is served. Check render.log, error.txt and partial.mp4 if a job fails. run.sh is an argument record only. Protect these folders as private source media. Include Dennis-LTX/take-* separately in backups. Store imports alone do not preserve queue settings.
+
+### Wan 2.2 TI2V-5B Q8
+
+Choose **Create → LTX / Wan → Local model**. Wan is silent and uses 24 fps, 3–5 seconds, 20 preview or 40 standard steps, CFG 5, UniPC and an empty negative prompt. Use the same-input button on a short saved take to queue its counterpart with the original prompt, seed, geometry and stored PNG. The matched Wan profile uses 40 steps. Both engines share the existing local worker, output folders and cancellation. OpenRouter is separate. Select two takes and restart both muted.
+
+The sibling Wan-Lab directory contains the standalone Python 3.12 venv, requirements.lock, runtime (Blaizzy/mlx-video 87db56a51758fefb748a359b90a5283bb8ba4837), model (Anes1032/Wan2.2-TI2V-5B-mlx-q8 9624723c94ddf509832555c45e223a035baa7d1c) and isolated UMT5 tokenizer cache. Keep the manifest and verified.log with it. The fast preflight checks the verification record and sizes. For a fresh content check run python3 verify.py inside Wan-Lab. No online weight retrieval occurs during rendering. The original monitor on 4318 only understands LTX stages. Use Create for Wan progress.
+
+Run the same command twice with --engine wan and --engine ltx for a CLI comparison. For example, from VIDEO_STORE run `python3 bench_local.py --engine wan --steps 40 --image opening.png --prompt 'A boat rocks gently on a lake.' --seed 42`. The generation column measures the renderer process. Wall includes validation. peakGiB and rssGiB report macOS process footprint and maximum RSS, which overlap. Legacy take rows may have missing counters.
+
+M1 Max trials at 576 × 384 and 73 frames showed peak process footprints near 50 GiB for Wan. Start there. The 4 s, 5 s and square options are unbenchmarked and may substantially increase memory demand. The first Wan lake take used automatic VAE tiling. The current adapter requests aggressive tiling (256 px, 32 frames) following high decode pressure. Repeat on that first take uses the current tiling settings. The renderer argument record in each run.sh preserves the original flags.

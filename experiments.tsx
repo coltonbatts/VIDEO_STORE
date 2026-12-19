@@ -1,3 +1,4 @@
+import { StyleGuide } from "./StyleGuide";
 import { townSetup, styleName, townStyle } from "./town.ts";
 import { ClipPrompt } from "./ClipPrompt";
 import { describeModel } from "./modelGuide";
@@ -559,6 +560,7 @@ export function Experiment({
               The Carpet Department
             </button>
           </div>
+          <StyleGuide history={history} value={prompt} update={text} />
           <input
             aria-label="Experiment name"
             placeholder="Experiment name (optional)"

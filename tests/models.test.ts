@@ -16,7 +16,7 @@ test("model guide describes all usable catalog models with accurate pricing, cap
   const usable = models
     .map((m) => describeModel(m, false))
     .filter((info) => info.usable);
-  assert.equal(usable.length, 17);
+  assert.equal(usable.length, 19);
 
   const happywan = describeModel(get("alibaba/happywan"), false);
   assert.equal(happywan.minPrice, 0.1);
@@ -54,8 +54,8 @@ test("model guide describes all usable catalog models with accurate pricing, cap
 
 test("model guide explains unavailable models and handles unknown future models gracefully", () => {
   const seedance = describeModel(get("bytedance/seedance-2.5"), false);
-  assert.equal(seedance.usable, false);
-  assert.match(seedance.unavailableReason!, /Token-billed/);
+  assert.equal(seedance.usable, true);
+  assert.equal(describeModel(get("bytedance/seedance-2.5"), true).usable, false);
 
   const avatar = describeModel(get("heygen/heygen-avatar-6"), false);
   assert.equal(avatar.usable, false);

@@ -472,3 +472,16 @@ test("legacy stranded originals must match verified provider bytes, never a syml
   assert.equal(state.notifications, 1);
   assert.equal(state.posts.length, 1);
 });
+
+test("Seedance 2.5 and Flash reserve native 480p text costs before submission", async (t) => {
+  const { lab, state } = suite(t);
+  for (const [suffix, estimate] of [["", 0.4154917], ["-flash", 0.271817]] as const) {
+    state.model = get("bytedance/seedance-2.5" + suffix);
+    const input = { ...defaults(state.model), prompt: "Rain on glass" };
+    state.remaining = 5;
+    assert.equal((await lab.quote(input)).estimate, estimate);
+    state.remaining = 0.25;
+    await assert.rejects(lab.quote(input));
+  }
+  assert.equal(state.posts.length, 0);
+});

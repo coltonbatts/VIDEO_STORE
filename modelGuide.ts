@@ -1,6 +1,6 @@
 import {
   defaults,
-  seedanceOutput,
+  pricedSeedance, seedanceOutput,
   lengths,
   money,
   price,
@@ -189,10 +189,12 @@ export const PROFILES: Record<string, ModelProfile> = {
   },
   "bytedance/seedance-2.5": {
     tagline: "ByteDance flagship multimodal video (up to 30s)",
+    watchOut: "Text only here. Use 16:9 or 9:16 for 1080p.",
     bestFor: "Complex choreography, camera motion, and synced audio.",
   },
   "bytedance/seedance-2.5-flash": {
     tagline: "Faster ByteDance Seedance 2.5 variant",
+    watchOut: "Text only here. Price depends on frame shape.",
     bestFor: "Quick multimodal clips up to 30s with native audio.",
   },
   "google/gemini-omni-1.2-flash": {
@@ -363,7 +365,7 @@ export function describeModel(
   const aspects =
     m.supported_aspect_ratios?.filter(
       (aspect_ratio) =>
-        m.id !== "bytedance/seedance-2.0" ||
+        !pricedSeedance(m.id) ||
         seedanceOutput({ ...defaults(m), aspect_ratio }),
     ) ?? [];
   const profile = PROFILES[m.id];
