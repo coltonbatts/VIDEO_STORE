@@ -1,49 +1,111 @@
+.surreal > p {
+  margin-top: 0;
+  color: var(--muted);
+}
 .surreal h2 {
-  margin: 28px 0 14px;
+  margin: 30px 0 12px;
+}
+.surreal .shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 28px 12px;
+}
+.surreal .shelves::after {
+  content: none;
+}
+.surreal .shelves article {
+  max-width: none;
 }
 .surreal video {
-  display: block;
-  width: 100%;
   height: auto;
   aspect-ratio: 3/2;
-  background: #10110f;
-  border-radius: 6px;
+  background: var(--stage);
+  border-radius: var(--r);
+}
+.surreal .shelves article > div {
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
 }
 .surreal article div strong {
   flex: 1;
+  font-weight: 600;
 }
-.surreal .shelves article div button {
+.surreal .shelves article > div > button {
   flex: none;
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 13px;
-  font-weight: 400;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 .surreal article div button[aria-pressed="true"] {
-  background: #e6edcd;
-  color: #36460c;
+  background: var(--press);
+  color: var(--ink);
 }
 .surreal article p {
   margin: 0 0 8px;
-  line-height: 1.5;
+  font-size: 13px;
 }
 .surreal summary {
-  cursor: pointer;
   color: var(--muted);
   font-size: 13px;
-  margin-bottom: 8px;
 }
-.between{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);gap:24px;margin-top:24px}
-.between video{width:100%;display:block;aspect-ratio:4/3;background:#111;border-radius:6px;margin-bottom:12px}
-.between button{display:grid;grid-template-columns:66px 1fr auto;align-items:center;width:100%;gap:12px;text-align:left;padding:7px;border-radius:6px}
-.between button video{margin:0;pointer-events:none}
-.between [aria-pressed=true]{background:#e6edcd;color:#36460c}
-.between p{color:var(--muted);margin:6px 0 15px}
-.between a{color:var(--lime)}
-.vibeModes{flex-wrap:wrap}
-@media(max-width:760px){.between{grid-template-columns:minmax(0,1fr)}}
-.takeQuote{margin-top:20px;border-top:1px solid #8886;padding:18px 0;line-height:1.5}
-.takeQuote select{width:auto}
-.takeQuote summary{cursor:pointer}
-.between .takeQuote button{display:flex;justify-content:center;padding:12px}
+.between {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(290px, 1fr);
+  gap: 28px;
+}
+.between video {
+  height: auto;
+  max-height: 68dvh;
+  aspect-ratio: 4/3;
+  background: var(--stage);
+  border-radius: var(--r-l);
+  margin-bottom: 12px;
+}
+.between button[aria-pressed] {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  width: 100%;
+  gap: 12px;
+  padding: 6px;
+  text-align: left;
+  border-radius: 10px;
+}
+.between button[aria-pressed]:hover {
+  background: var(--field);
+}
+.between button[aria-pressed="true"] {
+  background: var(--press);
+}
+.between button video {
+  margin: 0;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.between button strong {
+  font-size: 13px;
+  font-weight: 540;
+}
+.between p {
+  color: var(--muted);
+  margin: 4px 0 14px;
+}
+.takeQuote {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: var(--r-l);
+  background: var(--field);
+}
+.takeQuote select {
+  background-color: var(--bg);
+}
+.takeQuote .primary {
+  padding: 0 18px;
+}
+@media (max-width: 860px) {
+  .between {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

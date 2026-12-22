@@ -4,6 +4,7 @@ import { Heart, Plus, Upload, X, Search } from "lucide-react";
 import { type Clip, money } from "./shared";
 import { blind } from "./compareClips";
 import "./store.css";
+import { Cover, shape } from "./Thumb";
 import { catalogAssets, assetText, type Take, type Asset, type Catalog, type Reference } from "./assets";
 const pageSize = 120;
 
@@ -31,6 +32,7 @@ export function Store({
     [busy, wait] = useState(false),
     [missing, fail] = useState(false);
   const [repairs, offer] = useState<Record<string, File>>({});
+  const [ratios, measure] = useState<Record<string, number>>({});
   const [posters, markPoster] = useState<Record<string, string>>({});
   const [draft, edit] = useState<Reference>(),
     [saving, setSaving] = useState(false);
@@ -434,7 +436,7 @@ export function Store({
             </option>
           ))}
         </select>
-        <button onClick={() => create().catch(report)}>
+        <button className="quiet" onClick={() => create().catch(report)}>
           <Plus />
           New collection
         </button>
@@ -477,7 +479,10 @@ export function Store({
       )}
       <div className="shelves">
         {visible.slice(current * pageSize, (current + 1) * pageSize).map((a) => (
-          <article key={a.id}>
+          <article
+            key={a.id}
+            style={{ "--shape": ratios[a.id] ?? shape(a) } as React.CSSProperties}
+          >
             <button
               className="cover"
               onClick={() => {
@@ -485,13 +490,16 @@ export function Store({
                 open(a.id);
               }}
             >
-              {a.take ? <video muted playsInline preload="metadata" src={a.src + "#t=0.1"} aria-label={a.name} /> : <img
-                loading="lazy"
-                src={posters[a.id] || a.poster}
-                alt={a.name}
-                onError={() => markPoster((prev) => ({ ...prev, [a.id]: "" }))}
-              />}
-              <span>
+              <Cover
+                asset={a}
+                poster={posters[a.id] || a.poster}
+                onShape={(ratio) => {
+                  if (ratio > 0 && Math.abs(ratio - (ratios[a.id] ?? shape(a))) > 0.01)
+                    measure((prev) => ({ ...prev, [a.id]: ratio }));
+                }}
+                onMissing={() => markPoster((prev) => ({ ...prev, [a.id]: "" }))}
+              />
+              <span className="length">
                 {a.kind === "Images"
                   ? a.file?.parent
                     ? "Variation"
@@ -500,13 +508,13 @@ export function Store({
                     " s"}
               </span>
             </button>
+            {!a.take && heart(a)}
             <div>
-              <button onClick={() => open(a.id)}>{a.name}</button>
-              {!a.take && heart(a)}
+              <button title={a.name} onClick={() => open(a.id)}>{a.name}</button>
+              <small title={a.detail + " · " + new Date(a.at).toLocaleDateString()}>
+                {a.detail}
+              </small>
             </div>
-            <small>
-              {a.detail} · {new Date(a.at).toLocaleDateString()}
-            </small>
           </article>
         ))}
       </div>

@@ -1,28 +1,136 @@
-header.landing {display:flex;align-items:center;justify-content:space-between;padding:0 3.5vw;border:0;gap:3vw}
-.landing .hall {background:none}
-.landing .brand {width:auto;height:78px;font-size:21px;letter-spacing:-1px;font-weight:750;white-space:nowrap}
-.landing .bar {flex:1;width:auto;margin:0}
-.opening {max-width:1320px;margin:auto}
-.intro {max-width:740px;margin:clamp(50px,10vh,135px) auto clamp(80px,13vh,170px)}
-.intro h1 {text-align:center;font-size:clamp(30px,4vw,48px);font-weight:550;letter-spacing:-.055em;line-height:1.12;margin:0 0 32px}
-.composer {border:1px solid #d6d8d0;background:white;border-radius:26px;padding:20px 16px 14px;box-shadow:0 10px 36px #242c120b,0 2px 6px #242c1207}
-.composer:focus-within {border-color:#aab198}
-.composer textarea {display:block;background:none;border:none;outline:none;box-shadow:none;resize:none;padding:2px 7px;width:100%;height:83px;min-height:0;font:inherit;font-size:17px;line-height:1.5}
-.composeTools,.shelfTitle {display:flex;align-items:center;gap:8px}
-.composeTools button {font-size:13px;border:1px solid #dedfd8;border-radius:24px;padding:0 13px;height:36px;gap:7px}
-.composeTools button:hover,.shelfTitle button:hover {background:#f1f3eb}
-.composeTools img {width:24px;height:24px;object-fit:cover;border-radius:5px}
-.composeTools .nextScene {margin-left:auto;background:#21251c;color:white;border:none;width:42px;height:42px;justify-content:center}
-.composeTools .nextScene:hover {background:#465918}
-.nextScene svg {width:22px;height:22px}
-.shelfTitle {margin-bottom:13px}
-.shelfTitle h2 {font-size:18px;letter-spacing:-.04em;margin:0}
-.shelfTitle button {padding:7px;border-radius:9px;font-size:13px}
-.shelfTitle button:last-child {margin-left:auto}
-.sceneShelf {display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.sceneShelf button {position:relative;overflow:hidden;border-radius:13px;aspect-ratio:1.55;background:#eceee7}
-.sceneShelf img {width:100%;height:100%;object-fit:cover}
-.sceneShelf span {position:absolute;bottom:10px;left:10px;display:flex;align-items:center;gap:6px;border-radius:18px;background:#151711d9;color:white;padding:7px 11px;font-size:12px;opacity:0}
-.sceneShelf button:is(:hover,:focus-visible) span {opacity:1}
-@media(max-width:1100px){header.landing{display:block}.landing .brand{height:50px}.sceneShelf{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:700px){.sceneShelf{grid-template-columns:repeat(2,1fr)}.intro{margin:34px auto 68px}.composeTools button:not(.nextScene){font-size:12px;padding:0 8px}.composer{padding:14px 10px}.composer textarea{font-size:16px;height:100px}}
+.intro {
+  max-width: 760px;
+  margin: clamp(36px, 9vh, 110px) auto clamp(48px, 10vh, 120px);
+}
+.intro h1 {
+  text-align: center;
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 640;
+  letter-spacing: -0.06em;
+  line-height: 1.02;
+  margin: 0 0 32px;
+}
+.composer {
+  border-radius: 24px;
+  padding: 18px 14px 12px;
+  background: var(--field);
+  border: 1px solid transparent;
+  transition: 0.2s;
+}
+.composer:focus-within {
+  background: var(--bg);
+  border-color: var(--edge);
+  box-shadow: 0 18px 50px #00000014;
+}
+.composer textarea,
+.composer textarea:is(:hover, :focus) {
+  background: none;
+  border: 0;
+  resize: none;
+  padding: 2px 8px;
+  height: 84px;
+  min-height: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.composeTools,
+.shelfTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composeTools button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.composeTools button:hover {
+  border-color: var(--edge);
+}
+.composeTools img {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.composeTools .nextScene {
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  background: var(--ink);
+}
+.nextScene svg {
+  width: 21px;
+  height: 21px;
+}
+.shelfTitle {
+  margin-bottom: 12px;
+}
+.shelfTitle button {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+.shelfTitle button:hover {
+  background: var(--field);
+}
+.shelfTitle button:last-child {
+  margin-left: auto;
+}
+.sceneShelf {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.sceneShelf button {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-s);
+  aspect-ratio: 1.5;
+  background: var(--field);
+}
+.sceneShelf img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease);
+}
+.sceneShelf button:hover img {
+  transform: scale(1.035);
+}
+.sceneShelf span {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  padding: 6px 12px;
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: 0.2s var(--ease);
+}
+.sceneShelf button:is(:hover, :focus-visible) span {
+  opacity: 1;
+  transform: none;
+}
+@media (max-width: 1100px) {
+  .sceneShelf {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .sceneShelf {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

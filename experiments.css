@@ -3,36 +3,24 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+.exp label.drop {
+  justify-content: center;
+}
 .styles select,
 .exp label select {
   width: 60%;
-  height: 38px;
-  font-size: 13px;
-}
-.styles textarea,
-.exp input:not([type="checkbox"], [type="file"]) {
-  margin: 10px 0 6px;
-  background: var(--field);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 13px;
-  min-height: 0;
 }
 .styles textarea {
   min-height: 120px;
-}
-.styles textarea:focus {
-  border-color: var(--lime);
+  margin: 10px 0 6px;
+  font-size: 13px;
 }
 .exp {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
-.exp h1,
-.exp strong,
-.exp span {
+.exp :is(h1, strong, span) {
   overflow-wrap: anywhere;
 }
 .exp .line {
@@ -48,23 +36,29 @@
   gap: 9px;
   font-size: 13px;
 }
-.blind,
-.chosen strong,
-.exp [aria-pressed="true"] {
-  color: var(--lime);
+.blind {
+  color: var(--muted);
 }
 .bench {
   display: grid;
-  grid-template-columns: minmax(350px, 39%) minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 48px);
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: clamp(24px, 2.6vw, 44px);
   align-items: start;
-  margin-bottom: 14px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
 }
 .bench aside {
-  gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
 }
-.bench aside .prompt,
-.bench input:not([type="checkbox"], [type="file"]) {
+.bench aside .prompt {
   margin: 0;
 }
 .bench .prompt textarea {
@@ -73,7 +67,7 @@
 .exp img {
   max-height: 100px;
   max-width: 70%;
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .choices {
   min-width: 0;
@@ -83,24 +77,23 @@
   font-size: 13px;
   color: var(--muted);
 }
-.exp summary {
-  cursor: pointer;
-}
 .rows {
-  max-height: 395px;
+  max-height: max(395px, calc(100dvh - 400px));
   overflow: auto;
   scrollbar-width: thin;
 }
 .choice {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px 96px 74px;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 78px 98px 74px;
+  gap: 8px;
   align-items: center;
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  margin-bottom: 2px;
+  border-radius: var(--r);
 }
+.choice:hover,
 .choice.chosen {
-  background: #687d120c;
+  background: var(--field);
 }
 .choice label {
   cursor: pointer;
@@ -110,35 +103,40 @@
   gap: 12px;
   line-height: 1.4;
 }
-.choice input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--lime);
-  cursor: pointer;
-  margin: 0;
-}
 .choice small,
 .past small,
 .reviewRow small {
   display: block;
-  margin-top: 3px;
+  margin-top: 2px;
+}
+.choiceTag {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 420;
+  color: var(--muted);
 }
 .choice select {
-  height: 35px;
-  font-size: 13px;
-  padding: 0 6px;
+  height: 34px;
+  padding: 0 24px 0 10px;
+  background-color: var(--press);
+  background-position: right 5px center;
 }
 .choice strong {
-  font-weight: 510;
+  font-weight: 560;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .summary {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0;
+  background: var(--bg);
   border-top: 1px solid var(--line);
-  padding: 18px 0;
 }
 .summary h1 {
-  margin-top: 4px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .reviewRow {
   padding: 12px 0;
@@ -147,23 +145,31 @@
 .exp dialog h3 {
   margin: 14px 0;
 }
-.exp [role="alert"] {
-  color: #972a12;
+.historyEntry {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  margin-top: -22px;
+  border-top: 1px solid var(--line);
 }
 .past {
   width: 100%;
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
+  min-height: 62px;
   justify-content: start;
   text-align: left;
 }
 .past svg:last-child {
   margin-left: auto;
+  transition: transform 0.2s var(--ease);
+}
+.past:hover svg:last-child {
+  transform: translateX(3px);
 }
 .takes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 28px 12px;
 }
 .takes article {
   display: grid;
@@ -173,29 +179,23 @@
 }
 .takes video,
 .placeholder {
-  background: #050506;
+  background: var(--stage);
   aspect-ratio: 16/9;
   height: auto;
-  border-radius: 10px;
+  border-radius: var(--r);
 }
 .placeholder {
   display: grid;
   place-content: center;
   text-align: center;
-  color: var(--muted);
+  color: #b9b9c0;
 }
-@media (min-width: 941px) and (max-width: 1240px) {
-  .bar {
-    gap: 22px;
-  }
-  nav {
-    gap: 15px;
-  }
-  .account {
-    gap: 12px;
-  }
-  nav svg {
-    display: none;
+.exp [aria-pressed="true"] {
+  color: var(--ink);
+}
+@media (max-width: 1080px) {
+  .bench {
+    grid-template-columns: 340px minmax(0, 1fr);
   }
 }
 @media (max-width: 940px) {
@@ -204,70 +204,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .rows {
-    max-height: 365px;
+    max-height: 420px;
   }
 }
 @media (max-width: 600px) {
-  nav {
-    gap: 5px;
-  }
-  nav button {
-    font-size: clamp(10px, 3vw, 13px);
-  }
-  nav svg {
-    display: none;
-  }
   .choice {
-    grid-template-columns: minmax(0, 1fr) 55px 72px 55px;
-    gap: 5px;
-    padding: 10px 3px;
+    grid-template-columns: 1fr 1fr auto;
+    padding: 12px 8px;
   }
-  .choice select,
-  .choice label,
-  .choice strong {
-    font-size: 11px;
+  .choice > label {
+    grid-column: 1/-1;
   }
-  .choice label {
-    gap: 5px;
-  }
-  .choice select {
-    padding: 0;
-  }
-  .choice small {
-    font-size: 10px;
-  }
-  .choice input {
-    width: 14px;
-    height: 14px;
-  }
-  .bench .styles select {
-    width: 57%;
-  }
-  .exp .primary {
-    font-size: 12px;
-    padding: 12px;
-  }
-  .exp .line h1 {
-    font-size: 19px;
-  }
-}
-fieldset.bench {
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin-inline: 0;
-  color: inherit;
-}
-.styles textarea {
-  width: 100%;
-}
-.historyEntry {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
-  border-top: 1px solid var(--line);
-}
-.historyEntry .past {
-  border-top: none;
 }

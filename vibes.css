@@ -1,4 +1,3 @@
-.vibeModes,
 .vibeInput,
 .suggestions,
 .vibeStatus span,
@@ -6,57 +5,57 @@
 .tools {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.vibeModes {
-  gap: 20px;
-  margin: 20px 0;
+  gap: 8px;
 }
 .vibeInput {
-  border: 1px solid #b7bbb1;
-  border-radius: 12px;
-  padding: 0 18px;
-  background: var(--panel);
+  position: relative;
 }
-.vibeInput > svg,
-.vibeResults [aria-pressed="true"],
-.vibeStatus svg {
-  color: var(--lime);
+.vibeInput > svg {
+  position: absolute;
+  z-index: 1;
+  left: 18px;
+  color: var(--muted);
 }
-.vibeInput:focus-within {
-  border-color: var(--lime);
-}
-.vibeInput input {
-  background: none;
-  outline: none;
-  border: none;
-  min-width: 0;
+.vibeInput input:not([type="checkbox"]) {
   flex: 1;
-  height: 58px;
+  min-width: 0;
+  height: 56px;
+  padding: 0 18px 0 46px;
+  border-radius: 999px;
   font-size: 16px;
 }
 .suggestions {
-  margin: 14px 0 26px;
+  margin: 12px 0 6px;
   flex-wrap: wrap;
+  gap: 6px;
 }
 .suggestions button {
-  font-size: 12px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 7px 12px;
-  overflow-wrap: anywhere;
+  min-height: 32px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 12.5px;
   text-align: left;
+  overflow-wrap: anywhere;
+}
+.suggestions button:hover {
+  background: var(--press);
+}
+.suggestions .on {
+  background: var(--ink);
+  color: #fff;
 }
 .vibeStatus {
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 0 0 14px;
   font-size: 13px;
   color: var(--muted);
-  flex-wrap: wrap;
-  padding: 0 0 15px;
 }
 .vibeResults {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(370px, 100%), 1fr));
-  gap: 32px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: 30px 12px;
 }
 .vibeResults article {
   min-width: 0;
@@ -64,9 +63,9 @@
 .vibeResults video {
   height: auto;
   aspect-ratio: 16/9;
-  background: black;
-  border-radius: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  border-radius: var(--r);
+  background: var(--stage);
 }
 .vibeResults h3 {
   overflow: hidden;
@@ -74,25 +73,27 @@
   white-space: nowrap;
 }
 .vibeResults small {
-  margin-top: 6px;
+  margin-top: 4px;
   gap: 5px;
 }
 .vibeResults blockquote {
-  margin: 12px 0;
-  line-height: 1.6;
-  color: #393d34;
+  margin: 10px 0;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .tools {
-  border-top: 1px solid var(--line);
-  margin-top: 14px;
-  padding: 14px 0;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
 }
-.tools button,
-.tools a {
-  font-size: 12px;
-  gap: 4px;
+.tools :is(button, a) {
+  min-height: 30px;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.tools :is(button, a):hover {
+  color: var(--ink);
 }
 .tools button:first-child {
   margin-right: auto;
@@ -101,43 +102,21 @@
 .vibeResults small svg {
   width: 14px;
 }
-@media (max-width: 550px) {
-  .tools {
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .vibeInput input {
-    font-size: 13px;
-  }
-  .suggestions {
-    gap: 6px;
-  }
-  .suggestions button {
-    font-size: 11px;
-  }
-  .vibeInput {
-    padding: 0 10px;
-  }
-}
-.clipTile {
-  min-width: 0;
-}
-.clipTile .tile {
-  width: 100%;
-}
 .tryPrompt {
-  margin-top: 10px;
-  padding: 9px 10px;
   width: 100%;
-  background: #687d120d;
-  color: var(--lime);
-  border: 1px solid #687d122b;
-  border-radius: 8px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--field);
   font-size: 13px;
 }
+.tools .tryPrompt {
+  width: auto;
+  margin-top: 0;
+}
 .tryPrompt:hover {
-  background: #687d121c;
-  border-color: #687d1266;
+  background: var(--press);
 }
 .tryPrompt svg {
   width: 15px;

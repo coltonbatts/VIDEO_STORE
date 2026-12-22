@@ -7,10 +7,18 @@
   src: url("/api/archive/titles/font/Line");
 }
 dialog.studio {
-  --edge: #3b3b38;
-  --accent: #d3ed92;
-  background: #1d1e1c;
-  color: #f6f4eb;
+  /* Titles stays dark: it is all stage. Re-point the shared tokens. */
+  --bg: #17171a;
+  --ink: #f5f5f6;
+  --text: #d9d9de;
+  --muted: #a5a5ad;
+  --line: #2e2e33;
+  --edge: #2e2e33;
+  --field: #232327;
+  --press: #303036;
+  --accent: #fff;
+  background: var(--bg);
+  color: var(--ink);
   color-scheme: dark;
   border: 1px solid var(--edge);
   padding: 0;
@@ -21,9 +29,6 @@ dialog.studio {
   overflow: auto;
   accent-color: var(--accent);
   font-size: 13px;
-}
-.studio::backdrop {
-  background: #000c;
 }
 .studioTop,
 .scope,
@@ -45,10 +50,10 @@ dialog.studio {
 .studio small,
 .studio output {
   font-size: 12px;
-  color: #b9bcb2;
+  color: var(--muted);
 }
 .studio button {
-  color: #ebece5;
+  color: var(--ink);
   min-height: 32px;
 }
 .studio button:hover,
@@ -57,10 +62,11 @@ dialog.studio {
 }
 .studio button.publish {
   background: var(--accent);
-  color: #202a11;
-  padding: 10px 16px;
-  border-radius: 5px;
-  font-weight: 650;
+  color: #0c0c0d;
+  padding: 0 18px;
+  min-height: 38px;
+  border-radius: 999px;
+  font-weight: 600;
 }
 .studioBody {
   display: grid;
@@ -68,7 +74,7 @@ dialog.studio {
   grid-template-columns: minmax(0, 1fr) 350px;
 }
 .monitor {
-  background: #111210;
+  background: #0c0c0d;
   display: grid;
   grid-template-rows: 46px minmax(0, 1fr) 54px 46px 36px;
   padding: 0 22px 10px;
@@ -80,16 +86,15 @@ dialog.studio {
 }
 .transport output,
 .adjust output,
-.timeline,
-.color {
-  font-family: monospace;
+.timeline {
+  font-variant-numeric: tabular-nums;
 }
 .screen {
   container-type: size;
   display: grid;
   place-items: center;
   grid-template-columns: 100%;
-  background: #080908;
+  background: #000;
   overflow: hidden;
 }
 .film {
@@ -103,6 +108,7 @@ dialog.studio {
   height: 100%;
   max-height: none;
   margin: 0;
+  border-radius: 0;
   cursor: pointer;
 }
 .film canvas,
@@ -123,8 +129,8 @@ dialog.studio {
 }
 .timeline {
   position: relative;
-  background: #292a27;
-  border-radius: 4px;
+  background: var(--field);
+  border-radius: 6px;
   overflow: hidden;
   margin-bottom: 10px;
 }
@@ -133,7 +139,7 @@ dialog.studio {
   inset: 3px auto;
   border-radius: 3px;
   padding: 7px;
-  color: #13180d;
+  color: #0c0c0d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,11 +156,19 @@ dialog.studio {
   border: 0;
   padding: 0;
 }
-.timeline input::-webkit-slider-thumb {
+.timeline input[type="range"]::-webkit-slider-runnable-track {
+  height: 36px;
+  background: none;
+}
+.timeline input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   background: white;
   height: 36px;
   width: 3px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  transform: none;
   box-shadow: 0 0 4px #000;
 }
 .inspector {
@@ -168,7 +182,7 @@ dialog.studio {
 .inspector label {
   display: grid;
   gap: 7px;
-  color: #d3d4cb;
+  color: var(--text);
   min-width: 0;
   font-size: 12px;
 }
@@ -176,22 +190,16 @@ dialog.studio {
   border-top: 1px solid var(--edge);
   margin: 18px 0 12px;
   padding-top: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 11px;
-  color: #aeafa6;
+  font-size: 13px;
+  color: var(--ink);
 }
 .studio .inspector select,
 .inspector input[type="text"],
 .inspector input[type="number"] {
-  background: #121311;
-  border: 1px solid #41423e;
-  border-radius: 4px;
   color: white;
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 0 8px;
+  height: 38px;
   font-size: 13px;
 }
 .inspector input[type="text"] {
@@ -206,9 +214,9 @@ dialog.studio {
   gap: 7px;
 }
 .looks button {
-  background: #121311;
-  border-radius: 4px;
-  border: 1px solid #383a34;
+  background: var(--field);
+  border-radius: 8px;
+  border: 1px solid transparent;
   height: 44px;
   font-size: 16px;
 }

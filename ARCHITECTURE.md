@@ -1,6 +1,6 @@
 # Video Store • December 2026
 
-A private archive that opens directly on the work. Keep the existing white gallery and illustrated header. Use dark mats around uncropped footage, the existing olive accent for selections, and a larger native player on demand. The catalog shows real media only. Blind takes keep their letter until reveal. Search excludes hidden model names and the viewer withholds cost.
+A private archive that opens directly on the work. The interface is white, near-black and gray, so the footage carries the color. Red marks errors and amber marks spending warnings. One slim header holds the sections and budget. Show footage uncropped, use near-black for selections and main buttons, and open a larger native player on demand. style.css holds the shared tokens and controls and loads first; each section refines them in its own stylesheet. The Titles editor stays dark. public/hall.svg, the old header illustration, is unused. The Models page is the exception on color: each company gets its own panel. Names, colors and logo sizes are in brands.ts, artwork in public/brands. A company missing from brands.ts falls back to a gray panel with its catalog id. The catalog shows real media only. Blind takes keep their letter until reveal. Search excludes hidden model names and the viewer withholds cost.
 
 ## Current boundary
 

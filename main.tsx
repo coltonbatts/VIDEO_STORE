@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/index.css";
+import "./style.css";
 import { MixingRoom } from "./MixingRoom";
 import { FootageLibrary } from "./FootageLibrary";
 import { useLocalCreate } from "./LocalCreate";
@@ -12,13 +14,10 @@ import { Vibes, TryPrompt } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
 import { Experiment, type ExperimentDraft, StyleInput, compose, carpet } from "./experiments";
-import { FlaskConical, SlidersHorizontal } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
   WandSparkles,
-  Boxes,
-  Columns2,
-  Library,
   Settings2,
   Image,
   Type,
@@ -44,8 +43,6 @@ import {
   ArrowUpRight,
   Check,
 } from "lucide-react";
-import "@fontsource-variable/inter/index.css";
-import "./style.css";
 import "./opening.css";
 import { ArrowUp, ImagePlus } from "lucide-react";
 import { Store } from "./Store";
@@ -103,7 +100,6 @@ const samples: Clip[] = scenes.map((prompt, i) => ({
 }));
 const titles = ["Golden hour", "Blue valley", "Jade morning", "Violet dusk"];
 const pages = ["Create", "Models", "Compare", "Store", "Experiment"];
-const icons = [WandSparkles, Boxes, Columns2, Library, FlaskConical];
 const title = (c: Clip) => (c.at ? c.prompt : titles[samples.indexOf(c)]);
 const read = (f: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -551,6 +547,15 @@ function App() {
     );
   }
   const composer = useRef<HTMLTextAreaElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // On narrow screens the menu scrolls. Keep the current section in view.
+    const nav = menu.current;
+    const here = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (nav && here)
+      nav.scrollLeft =
+        here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+  }, [page]);
   const [offset, rotate] = useState(0);
   const recent = clips.filter(x => !x.demo && x.video && x.thumbnail && x.prompt);
   function openCreate() {
@@ -574,8 +579,8 @@ function App() {
             : "");
   return (
     <>
-      <header className={page === 5 ? "landing" : ""}>
-        <div className="hall">
+      <header>
+        <div className="bar">
           <button className="brand" aria-label="Video Store home" onClick={() => {
             window.history.replaceState(null, "", location.pathname);
             jump("");
@@ -585,16 +590,14 @@ function App() {
             <img src="/icon.svg" alt="" />
             Video Store
           </button>
-        </div>
-        <div className="bar">
-          <nav>
+          <nav ref={menu}>
             {[3, 0, 4, 1, 2].map((i) => {
               const x = pages[i];
-              const Icon = icons[i];
               return (
                 <button
                   key={x}
                   className={page === i ? "active" : ""}
+                  aria-current={page === i ? "page" : undefined}
                   onClick={() => {
                     jump("");
                     if (location.hash)
@@ -605,13 +608,12 @@ function App() {
                     find("");
                   }}
                 >
-                  <Icon />
                   {x}
                 </button>
               );
             })}
-            <button className={page === 6 ? "active" : ""} onClick={() => {go(6); window.history.replaceState(null,"","#library")}}><Film />Library</button>
-            <button className={page === 7 ? "active" : ""} onClick={() => { go(7); window.history.replaceState(null,"","#mixing") }}><SlidersHorizontal />Mixing Room</button>
+            <button className={page === 6 ? "active" : ""} aria-current={page === 6 ? "page" : undefined} onClick={() => {go(6); window.history.replaceState(null,"","#library")}}>Library</button>
+            <button className={page === 7 ? "active" : ""} aria-current={page === 7 ? "page" : undefined} onClick={() => { go(7); window.history.replaceState(null,"","#mixing") }}>Mixing Room</button>
           </nav>
           {(page === 7 || page === 5 || (page === 0 && local)) ? <div className="account"><small>Local studio · $0</small></div> : page === 3 && !budget ? (
             <div className="account">
@@ -637,10 +639,12 @@ function App() {
                 }}
               >
                 <span>
-                  {budget?.error
+                  {!budget
+                    ? "Budget"
+                    : budget.error
                     ? "Unavailable"
-                    : money(budget?.remaining ?? 0) + " left"}{" "}
-                  <small>/ {money(MONTH)}</small>
+                    : "$" + (Math.floor((budget?.remaining ?? 0) * 100) / 100).toFixed(2) + " left"}{" "}
+                  <small>of ${MONTH}</small>
                 </span>
                 <progress max={MONTH} value={budget?.remaining ?? 0} />
               </button>
@@ -837,7 +841,7 @@ function App() {
                   </button>
                 </div>
                 <div className="select">
-                  <Boxes />
+                  <Film />
                   <select
                     id="model"
                     value={m?.id ?? ""}
@@ -1131,18 +1135,8 @@ function App() {
         )}
         {page === 3 && (
           <section>
-            <div className="line recent">
+            <div className="storeHead">
               <h1>Store</h1>
-              {!surreal && !between && (
-                <button
-                  className={favorites ? "on" : ""}
-                  onClick={() => only(!favorites)}
-                >
-                  <Heart />
-                  Favorites
-                </button>
-              )}
-            </div>
             <div className="vibeModes">
               <button
                 className={catalog && !surreal && !between ? "on" : ""}
@@ -1172,6 +1166,17 @@ function App() {
                   {x}
                 </button>
               ))}
+            </div>
+              {!surreal && !between && (
+                <button
+                  className="quiet"
+                  aria-pressed={favorites}
+                  onClick={() => only(!favorites)}
+                >
+                  <Heart fill={favorites ? "currentColor" : "none"} />
+                  Favorites
+                </button>
+              )}
             </div>
             {between ? <Between remaining={budget?.remaining} models={fresh ? models : []} clips={clips} review={d => {
               apply(""); mode(false); edit(d); setLocal(false); go(0);

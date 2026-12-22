@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Inventory } from "./footage";
 import "./footage.css";
+import { LazyFrame } from "./Thumb";
 export function FootageLibrary({pick}: {pick?: (id:string)=>void} = {}) {
   const [data, set] = useState<Inventory>(),
     [query, search] = useState(""),
@@ -59,17 +60,19 @@ export function FootageLibrary({pick}: {pick?: (id:string)=>void} = {}) {
     <section className="footage">
       <div className="line">
         <h1>{mixes ? "Library / Mixes" : "Library"}</h1>
-        <button disabled={busy} onClick={refresh}>
+        {data && (
+          <small>
+            {films.length} unique videos · {all.length} files ·{" "}
+            {all.length - films.length} extra copies
+          </small>
+        )}
+        <button className="quiet" disabled={busy} onClick={refresh}>
           {busy ? "Scanning…" : "Rescan folders"}
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
       {data && (
         <>
-          <p>
-            {films.length} unique videos · {all.length} files ·{" "}
-            {all.length - films.length} extra copies
-          </p>
           {data.warnings.length > 0 && (
             <details>
               <summary>{data.warnings.length} files or folders skipped</summary>
@@ -80,6 +83,7 @@ export function FootageLibrary({pick}: {pick?: (id:string)=>void} = {}) {
           )}
           <div className="filmFilters">
             <button
+              className="quiet"
               aria-pressed={mixes}
               onClick={() => {
                 showMixes(!mixes);
@@ -121,7 +125,7 @@ export function FootageLibrary({pick}: {pick?: (id:string)=>void} = {}) {
           {active ? (
             <div className="filmBrowser">
               <div className="filmList">
-                <strong>{shown.length} videos</strong>
+                <small>{shown.length} videos</small>
                 {shown.map((f) => {
                   const c =
                     f.copies.find((c) => c.source === source) ?? f.copies[0];
@@ -131,12 +135,15 @@ export function FootageLibrary({pick}: {pick?: (id:string)=>void} = {}) {
                       aria-pressed={active === f}
                       onClick={() => select(f.id)}
                     >
-                      <span>{c.title}</span>
-                      <small>
-                        {c.source} · {new Date(c.time).toLocaleDateString()}{" "}
-                        {f.copies.length > 1 &&
-                          " · " + f.copies.length + " copies"}
-                      </small>
+                      <LazyFrame src={"/api/footage/" + f.id} />
+                      <span>
+                        <b>{c.title}</b>
+                        <small>
+                          {c.source} · {new Date(c.time).toLocaleDateString()}{" "}
+                          {f.copies.length > 1 &&
+                            " · " + f.copies.length + " copies"}
+                        </small>
+                      </span>
                     </button>
                   );
                 })}

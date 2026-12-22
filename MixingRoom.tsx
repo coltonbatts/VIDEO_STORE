@@ -187,67 +187,69 @@ export function MixingRoom() {
       </div>
       <div className="desk">
         <div>
-          <div className="mixMonitor">
-            {result ? (
-              <video key={result} src={media(result)} controls playsInline />
-            ) : (
-              <>
-                {clip(m.plate) && (
-                  <video
-                    ref={bg}
-                    src={media(m.plate)}
-                    muted={m.sound !== "Background"}
-                    loop
-                    playsInline
-                  />
-                )}
-                <div
-                  className={"prop " + m.asset + (control ? " sculpt" : "")}
-                  style={{
-                    left: m.x + "%",
-                    top: m.y + "%",
-                    width: (m.size * 3.2) / 12 + "%",
-                    transform:
-                      "translate(-50%, -50%) rotate(" + m.tilt + "deg)",
-                  }}
-                >
-                  {clip(m.screen) && (
+          <div className="mixStage">
+            <div className="mixMonitor">
+              {result ? (
+                <video key={result} src={media(result)} controls playsInline />
+              ) : (
+                <>
+                  {clip(m.plate) && (
                     <video
-                      ref={screen}
-                      src={media(m.screen)}
-                      muted={m.sound !== "Screen"}
+                      ref={bg}
+                      src={media(m.plate)}
+                      muted={m.sound !== "Background"}
                       loop
                       playsInline
                     />
                   )}
-                  {control && clip(m.screen) && (
-                    <ObjectPreview video={screen} m={m} />
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-          <div className="mixTransport">
-            {result ? (
-              <>
-                <button onClick={() => review("")}>Back to edit</button>
-                <a
-                  href={media(result)}
-                  download={clip(result)?.copies[0].title + ".mp4"}
-                >
-                  <Download />
-                  Save MP4
-                </a>
-              </>
-            ) : (
-              <>
-                <button disabled={!ready} onClick={() => play(!playing)}>
-                  {playing ? <Pause /> : <Play />}
-                  {playing ? "Pause" : "Play"}
-                </button>
-                <span>Layout preview · Motion renders in Blender</span>
-              </>
-            )}
+                  <div
+                    className={"prop " + m.asset + (control ? " sculpt" : "")}
+                    style={{
+                      left: m.x + "%",
+                      top: m.y + "%",
+                      width: (m.size * 3.2) / 12 + "%",
+                      transform:
+                        "translate(-50%, -50%) rotate(" + m.tilt + "deg)",
+                    }}
+                  >
+                    {clip(m.screen) && (
+                      <video
+                        ref={screen}
+                        src={media(m.screen)}
+                        muted={m.sound !== "Screen"}
+                        loop
+                        playsInline
+                      />
+                    )}
+                    {control && clip(m.screen) && (
+                      <ObjectPreview video={screen} m={m} />
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="mixTransport">
+              {result ? (
+                <>
+                  <button onClick={() => review("")}>Back to edit</button>
+                  <a
+                    href={media(result)}
+                    download={clip(result)?.copies[0].title + ".mp4"}
+                  >
+                    <Download />
+                    Save MP4
+                  </a>
+                </>
+              ) : (
+                <>
+                  <button disabled={!ready} onClick={() => play(!playing)}>
+                    {playing ? <Pause /> : <Play />}
+                    {playing ? "Pause" : "Play"}
+                  </button>
+                  <span>Layout preview · Motion renders in Blender</span>
+                </>
+              )}
+            </div>
           </div>
           <div className="tracks">
             {slots.map((s, i) => (
@@ -385,35 +387,37 @@ export function MixingRoom() {
               Reset controls
             </button>
           </fieldset>
-          <small>576 × 384 · 24 fps · Center crop · Clips loop</small>
-          {busy ? (
-            <>
-              <progress value={job?.frame || 0} max={job?.total || 1} />
+          <div className="act">
+            <small>576 × 384 · 24 fps · Center crop · Clips loop</small>
+            {busy ? (
+              <>
+                <progress value={job?.frame || 0} max={job?.total || 1} />
+                <button
+                  className="renderMix"
+                  disabled={sending}
+                  onClick={() =>
+                    request("mixing/cancel", {})
+                      .then(status)
+                      .catch(() => warn("Could not stop the render."))
+                  }
+                >
+                  Cancel render
+                </button>
+              </>
+            ) : (
               <button
                 className="renderMix"
-                disabled={sending}
-                onClick={() =>
-                  request("mixing/cancel", {})
-                    .then(status)
-                    .catch(() => warn("Could not stop the render."))
-                }
+                disabled={!ready || !job}
+                onClick={render}
               >
-                Cancel render
+                <Clapperboard />
+                Render locally
               </button>
-            </>
-          ) : (
-            <button
-              className="renderMix"
-              disabled={!ready || !job}
-              onClick={render}
-            >
-              <Clapperboard />
-              Render locally
-            </button>
-          )}
-          <div role="status">
-            {error || (result ? "Mix saved" : job?.message)}{" "}
-            {job?.busy && job.frame + " / " + job.total}
+            )}
+            <div role="status">
+              {error || (result ? "Mix saved" : job?.message)}{" "}
+              {job?.busy && job.frame + " / " + job.total}
+            </div>
           </div>
         </div>
       </div>

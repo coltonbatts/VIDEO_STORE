@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
+  ChevronDown,
   ArrowUpDown,
   ArrowUpRight,
   AudioLines,
@@ -12,7 +13,6 @@ import {
   NotebookPen,
   RefreshCcw,
   Search,
-  Sparkles,
   VolumeX,
   X,
 } from "lucide-react";
@@ -26,7 +26,49 @@ import {
   type ModelInfo,
   type TrackRecord,
 } from "./modelGuide";
+import { brandOf, brandStyle } from "./brands";
 import "./models.css";
+
+/** Rounds up for the tiles. The exact estimate is in the tooltip. */
+const tag = (n: number) =>
+  "$" +
+  (n < 0.1 ? +n.toFixed(3) : (Math.ceil(n * 100 - 1e-6) / 100).toFixed(2));
+
+/** Company logo at an even visual weight. Falls back to the name for new companies. */
+function Logo({
+  provider,
+  light,
+  size = 1,
+}: {
+  provider: string;
+  light?: boolean;
+  size?: number;
+}) {
+  const b = brandOf(provider);
+  if (!b) return <strong className="logoName">{provider}</strong>;
+  // Wide logos get less height, so all of them cover a similar area.
+  const height = Math.round((size * b.weight * 74) / Math.sqrt(b.ratio));
+  return (
+    <img
+      className="logo"
+      src={`/brands/${b.id}${light ? "-light" : ""}.svg`}
+      alt={b.name}
+      width={Math.round(height * b.ratio)}
+      height={height}
+    />
+  );
+}
+
+/** Groups models by company and keeps the order they arrive in. */
+function byCompany<T extends { info: ModelInfo }>(items: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const x of items) {
+    const g = groups.get(x.info.provider);
+    if (g) g.push(x);
+    else groups.set(x.info.provider, [x]);
+  }
+  return [...groups];
+}
 
 const NOTES_KEY = "labModelNotes";
 
@@ -71,6 +113,7 @@ export function ModelHint({
   const note = getModelNote(model.id);
   return (
     <div className="modelHint">
+      <Logo provider={info.provider} light size={0.52} />
       <div className="line">
         <strong>{info.tagline}</strong>
         <span className={"tierPill tier-" + info.tier}>{info.tierLabel}</span>
@@ -150,6 +193,7 @@ export function ModelsGuide({
   const [notes, setNotes] = useState<Record<string, string>>(loadNotes);
   const [editing, setEditing] = useState<string>("");
   const [draftNote, setDraftNote] = useState<string>("");
+  const [company, setCompany] = useState("");
 
   const records = useMemo(() => modelTrackRecord(history), [history]);
   const hasAnyFavorites = useMemo(
@@ -209,14 +253,26 @@ export function ModelsGuide({
     return counts;
   }, [readyAll, records]);
 
-  const activeGoal =
-    goal === "favorites" && !hasAnyFavorites ? "all" : goal;
+  const activeGoal = goal === "favorites" && !hasAnyFavorites ? "all" : goal;
+
+  const companies = useMemo(
+    () =>
+      byCompany(
+        [...readyAll].sort(
+          (a, b) =>
+            (a.info.minPrice ?? Infinity) - (b.info.minPrice ?? Infinity),
+        ),
+      ).map(([id]) => id),
+    [readyAll],
+  );
+  const activeCompany = companies.includes(company) ? company : "";
 
   const visibleReady = useMemo(() => {
     return readyAll
       .filter(({ info }) => {
         const rec = records[info.model.id];
         return (
+          (!activeCompany || info.provider === activeCompany) &&
           matchesGoal(info, activeGoal, rec) &&
           matchesModelSearch(info, search, notes[info.model.id])
         );
@@ -232,12 +288,16 @@ export function ModelsGuide({
         }
         return (a.info.minPrice ?? Infinity) - (b.info.minPrice ?? Infinity);
       });
-  }, [readyAll, activeGoal, search, notes, records, sortBy]);
+  }, [readyAll, activeCompany, activeGoal, search, notes, records, sortBy]);
 
   const visibleUnavailable = useMemo(() => {
     return described
       .filter(({ info }) => {
-        if (info.usable && (filter === "All" || (filter === "Text" ? info.canText : info.canImage)))
+        if (
+          info.usable &&
+          (filter === "All" ||
+            (filter === "Text" ? info.canText : info.canImage))
+        )
           return false;
         if (filter === "Image" && !info.canImage) return false;
         return matchesModelSearch(info, search, notes[info.model.id]);
@@ -267,51 +327,21 @@ export function ModelsGuide({
     return (
       <article className="modelCard" key={info.model.id}>
         <div className="modelHead">
-          <div className="modelTitle">
-            <div className="modelNameRow">
-              <h3>{info.shortName}</h3>
-              <span className={"tierPill tier-" + info.tier}>
-                {info.tierLabel}
-              </span>
-              {info.isNew && <em>New</em>}
-            </div>
-            <small className="modelId">
-              {info.model.id}
-              {!info.canText && info.canImage ? " · First frame required" : ""}
-            </small>
-          </div>
-          <div className="modelPriceAction">
-            <div className="modelPrice">
-              <strong>
-                {info.minPrice !== null ? money(info.minPrice) : "Unavailable"}
-              </strong>
-              {info.minSpec && <small>from {info.minSpec}</small>}
-            </div>
-            <button
-              className="primary modelUse"
-              disabled={!info.usable}
-              onClick={() => onSelect(info.model, useImg)}
+          <h3>
+            {info.shortName}
+            {info.isNew && <em>New</em>}
+          </h3>
+          <div className="modelPrice">
+            <strong
+              title={info.minPrice !== null ? money(info.minPrice) : undefined}
             >
-              Use in Create
-            </button>
+              {info.minPrice !== null ? tag(info.minPrice) : "Unavailable"}
+            </strong>
+            {info.minSpec && <small>{info.minSpec}</small>}
           </div>
         </div>
-
         <p className="modelTagline">{info.tagline}</p>
-        <p className="modelBest">{info.bestFor}</p>
-
-        {info.watchOut && (
-          <div className="watchOut">
-            <AlertCircle />
-            <span>{info.watchOut}</span>
-          </div>
-        )}
-
         <div className="specRow">
-          <span className="specChip">
-            <Image />
-            {info.modesLabel}
-          </span>
           <span className="specChip">
             <Clock3 />
             {info.durationsLabel}
@@ -319,54 +349,76 @@ export function ModelsGuide({
           {info.resolutions.length > 0 && (
             <span className="specChip">
               <Monitor />
-              {info.resolutions.join(" · ")}
+              {info.resolutions.length > 1
+                ? info.resolutions[0] + "–" + info.resolutions.at(-1)
+                : info.resolutions[0]}
             </span>
           )}
-          <span className={"specChip" + (info.hasAudio ? " lit" : "")}>
+          <span className="specChip">
             {info.hasAudio ? <AudioLines /> : <VolumeX />}
             {info.hasAudio
               ? info.audioPricing === "extra"
-                ? "Audio (+extra)"
-                : "Audio included"
+                ? "Audio extra"
+                : "Audio"
               : "Silent"}
           </span>
           {info.has43 && (
-            <span className="specChip lit">
+            <span className="specChip">
               <Film />
-              4:3 supported
+              4:3
+            </span>
+          )}
+          {!info.canText && info.canImage && (
+            <span className="specChip">
+              <Image />
+              Needs a first frame
             </span>
           )}
         </div>
-
-        {info.rateSummary && (
-          <small className="rates">Rates: {info.rateSummary}</small>
+        {rec && (
+          <span className="trackRecord">
+            {rec.favorites > 0 && (
+              <>
+                <Heart fill="currentColor" />
+                {rec.favorites} favorite{rec.favorites === 1 ? "" : "s"} ·{" "}
+              </>
+            )}
+            {rec.clips} revealed clip{rec.clips === 1 ? "" : "s"}
+          </span>
         )}
-
-        <div className="modelFoot">
-          <div className="footLeft">
-            {rec && (
-              <span className="trackRecord">
-                {rec.favorites > 0 && (
-                  <>
-                    <Heart fill="currentColor" />
-                    {rec.favorites} favorite{rec.favorites === 1 ? "" : "s"} ·{" "}
-                  </>
-                )}
-                {rec.clips} revealed clip{rec.clips === 1 ? "" : "s"}
-              </span>
+        <details className="modelMore">
+          <summary>
+            {info.watchOut && <AlertCircle aria-label="Has a warning" />}
+            Details
+            <ChevronDown />
+          </summary>
+          <div className="modelMoreBody">
+            <p>{info.bestFor}</p>
+            {info.watchOut && (
+              <div className="watchOut">
+                <AlertCircle />
+                <span>{info.watchOut}</span>
+              </div>
+            )}
+            {info.rateSummary && (
+              <small className="rates">{info.rateSummary}</small>
+            )}
+            <small className="modelId">
+              {info.modesLabel} · {info.resolutions.join(", ")} ·{" "}
+              {info.model.id}
+            </small>
+            {!isEditing && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => openNote(info.model.id)}
+              >
+                <NotebookPen />
+                {personal ? "Edit note" : "Add personal note"}
+              </button>
             )}
           </div>
-          {!isEditing && (
-            <button
-              type="button"
-              className="link"
-              onClick={() => openNote(info.model.id)}
-            >
-              <NotebookPen />
-              {personal ? "Edit note" : "Add personal note"}
-            </button>
-          )}
-        </div>
+        </details>
 
         {personal && !isEditing && (
           <blockquote className="personalNote">{personal}</blockquote>
@@ -402,6 +454,14 @@ export function ModelsGuide({
             </button>
           </div>
         )}
+        <button
+          className="modelUse"
+          disabled={!info.usable}
+          aria-label={"Use " + info.shortName + " in Create"}
+          onClick={() => onSelect(info.model, useImg)}
+        >
+          Use in Create
+        </button>
       </article>
     );
   }
@@ -416,10 +476,30 @@ export function ModelsGuide({
         </button>
       </div>
       <p className="modelsIntro">
-        Compare what each model is best at, its framing limits, and real
-        per-second rates before spending. Your blind track record only counts
-        revealed clips.
+        Prices are for the shortest, smallest clip. Revealed clips count toward
+        your track record; blind ones stay hidden.
       </p>
+
+      <div className="companyBar" role="group" aria-label="Filter by company">
+        <button
+          type="button"
+          aria-pressed={!activeCompany}
+          onClick={() => setCompany("")}
+        >
+          All companies
+        </button>
+        {companies.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={activeCompany === id}
+            title={brandOf(id)?.name ?? id}
+            onClick={() => setCompany(activeCompany === id ? "" : id)}
+          >
+            <Logo provider={id} light size={0.62} />
+          </button>
+        ))}
+      </div>
 
       <div className="modelControls">
         <div className="modelSearch">
@@ -465,7 +545,9 @@ export function ModelsGuide({
             }
           >
             <ArrowUpDown />
-            {sortBy === "favorites" ? "Sorted: Your favorites" : "Sort: Lowest price"}
+            {sortBy === "favorites"
+              ? "Sorted: Your favorites"
+              : "Sort: Lowest price"}
           </button>
         )}
       </div>
@@ -479,7 +561,6 @@ export function ModelsGuide({
             disabled={g.id !== "all" && goalCounts[g.id] === 0}
             onClick={() => setGoal(g.id)}
           >
-            {g.id === "all" && <Sparkles />}
             {g.label}
             <small>{goalCounts[g.id]}</small>
           </button>
@@ -490,7 +571,9 @@ export function ModelsGuide({
             className={"goalPill" + (activeGoal === "favorites" ? " on" : "")}
             onClick={() => setGoal("favorites")}
           >
-            <Heart fill={activeGoal === "favorites" ? "currentColor" : "none"} />
+            <Heart
+              fill={activeGoal === "favorites" ? "currentColor" : "none"}
+            />
             My favorites
             <small>{goalCounts.favorites}</small>
           </button>
@@ -502,12 +585,16 @@ export function ModelsGuide({
           Showing {visibleReady.length} of {readyAll.length} ready models
           {imageMode ? " (priced with first frame)" : ""}
         </small>
-        {(activeGoal !== "all" || search || filter !== "All") && (
+        {(activeGoal !== "all" ||
+          activeCompany ||
+          search ||
+          filter !== "All") && (
           <button
             type="button"
             className="link"
             onClick={() => {
               setGoal("all");
+              setCompany("");
               onFilter("All");
               onSearch("");
             }}
@@ -518,8 +605,31 @@ export function ModelsGuide({
       </div>
 
       {visibleReady.length > 0 ? (
-        <div className="modelCards">
-          {visibleReady.map(({ info, useImg }) => renderCard(info, useImg))}
+        <div className="companies">
+          {byCompany(visibleReady).map(([id, items]) => (
+            <section
+              className={"company company-" + id}
+              key={id}
+              style={brandStyle(brandOf(id))}
+              aria-label={brandOf(id)?.name ?? id}
+            >
+              <div className="companyHead">
+                <h2>
+                  <Logo provider={id} size={1.45} />
+                </h2>
+                <p>
+                  {id === "x-ai" && "SpaceXSI · "}
+                  {items.length} model{items.length === 1 ? "" : "s"} from{" "}
+                  {tag(
+                    Math.min(...items.map((x) => x.info.minPrice ?? Infinity)),
+                  )}
+                </p>
+              </div>
+              <div className="modelCards">
+                {items.map(({ info, useImg }) => renderCard(info, useImg))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="emptyModels">
@@ -529,6 +639,7 @@ export function ModelsGuide({
             className="link"
             onClick={() => {
               setGoal("all");
+              setCompany("");
               onFilter("All");
               onSearch("");
             }}
@@ -538,44 +649,51 @@ export function ModelsGuide({
         </div>
       )}
 
-      {visibleUnavailable.length > 0 && (
-        <details
-          className="unavailableList"
-          open={Boolean(search.trim()) && visibleReady.length === 0}
-        >
-          <summary>
-            Unavailable in Video Store ({visibleUnavailable.length}) — why these
-            can’t be run yet
-          </summary>
-          <div className="unavailableRows">
-            {visibleUnavailable.map(({ info }) => (
-              <div className="unavailableRow" key={info.model.id}>
-                <div>
-                  <strong>{info.shortName}</strong>
-                  <small>{info.model.id}</small>
-                  {info.profile && (
-                    <p className="unavailableTag">{info.profile.tagline}</p>
-                  )}
-                  <small className="unavailableWhy">
-                    {info.unavailableReason ??
-                      "Image-to-video only — switch to Image mode to use with a first frame."}
-                  </small>
-                </div>
-                {!info.canText && info.canImage && filter === "Text" ? (
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => onFilter("Image")}
-                  >
-                    Switch to Image
-                  </button>
-                ) : (
-                  <span className="tierPill tier-unavailable">Unavailable</span>
-                )}
-              </div>
+      {visibleUnavailable.length > 0 && !activeCompany && (
+        <div className="notReady">
+          <h2>Not ready here yet</h2>
+          <div className="notReadyGrid">
+            {byCompany(visibleUnavailable).map(([id, items]) => (
+              <details
+                className={"company notReadyCard company-" + id}
+                key={
+                  id + (search.trim() && !visibleReady.length ? "-open" : "")
+                }
+                style={brandStyle(brandOf(id))}
+                open={Boolean(search.trim()) && visibleReady.length === 0}
+              >
+                <summary>
+                  <Logo provider={id} size={0.85} />
+                  <span>
+                    {items.length} model{items.length === 1 ? "" : "s"}
+                    <ChevronDown />
+                  </span>
+                </summary>
+                <ul>
+                  {items.map(({ info }) => (
+                    <li key={info.model.id} title={info.model.id}>
+                      <strong>{info.shortName}</strong>
+                      {info.profile && <p>{info.profile.tagline}</p>}
+                      <small>
+                        {info.unavailableReason ??
+                          "Image-to-video only — switch to Image mode to use with a first frame."}
+                      </small>
+                      {!info.canText && info.canImage && filter === "Text" && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => onFilter("Image")}
+                        >
+                          Switch to Image
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ))}
           </div>
-        </details>
+        </div>
       )}
     </section>
   );

@@ -1,59 +1,66 @@
-.bar nav {
-  gap: clamp(10px, 1.6vw, 30px);
-  overflow-x: auto;
-  white-space: nowrap;
-  min-width: 0;
-}
-.bar nav button {
-  flex-shrink: 0;
-}
 .roomTitle,
 .mixTransport,
 .tracks,
-.options,
 .mixSend {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 .roomTitle,
 .mixTransport {
   justify-content: space-between;
 }
 .roomTitle {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
-.roomTitle h1 {
-  font-size: clamp(25px, 3vw, 40px);
-  letter-spacing: -0.055em;
-  margin: 0;
+.roomTitle a {
+  font-size: 13px;
+  color: var(--muted);
 }
-.roomTitle a,
-.resetMix {
-  color: var(--lime);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.roomTitle a:hover {
+  color: var(--ink);
 }
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 31%);
-  gap: clamp(18px, 3vw, 48px);
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
   align-items: start;
+}
+.mixStage {
+  overflow: hidden;
+  border-radius: var(--r-l);
+  background: var(--stage);
 }
 .mixMonitor {
   position: relative;
+  width: min(100%, calc((100dvh - var(--head) - 226px) * 1.5));
+  min-width: min(100%, 420px);
+  margin: auto;
   aspect-ratio: 1.5;
   overflow: hidden;
-  background: #171914;
-  border-radius: 10px 10px 0 0;
   container-type: inline-size;
 }
 .mixMonitor video {
-  display: block;
-  width: 100%;
-  height: 100%;
   object-fit: cover;
 }
+.mixMonitor > video {
+  position: absolute;
+  inset: 0;
+}
+.mixTransport {
+  min-height: 50px;
+  padding: 0 18px;
+  color: #b9b9c0;
+  font-size: 12.5px;
+}
+.mixTransport :is(button, a) {
+  color: #fff;
+}
+.mixTransport :is(button, a):focus-visible {
+  outline-color: #fff;
+}
+
+/* Props drawn over the background: these colors belong to the objects */
 .prop {
   position: absolute;
   aspect-ratio: 3.2/2.04;
@@ -106,201 +113,6 @@
   border-radius: 0;
   outline: 0.3cqw solid #291d12;
 }
-.mixTransport {
-  background: #1b1e17;
-  color: #e7eadd;
-  padding: 13px 18px;
-  border-radius: 0 0 10px 10px;
-  font:
-    12px ui-monospace,
-    monospace;
-}
-.mixTransport button,
-.mixTransport a {
-  color: white;
-}
-.tracks {
-  margin-top: 16px;
-}
-.tracks button,
-.options button,
-.mixSend > * {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 13px;
-}
-.tracks button:not(:last-child),
-.options button {
-  flex: 1;
-  min-width: 0;
-}
-.tracks button:not(:last-child) {
-  justify-content: flex-start;
-  text-align: left;
-}
-.tracks span {
-  min-width: 0;
-}
-.tracks b,
-.room small {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tracks b {
-  font-size: 13px;
-  font-weight: 500;
-  margin-top: 6px;
-}
-.room small {
-  font:
-    12px ui-monospace,
-    monospace;
-  color: var(--muted);
-}
-.rack fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0 0 18px;
-  min-width: 0;
-}
-.rack legend {
-  font-weight: 600;
-  font-size: 17px;
-  margin-bottom: 14px;
-}
-.options {
-  margin-bottom: 16px;
-}
-.options button[aria-pressed="true"] {
-  border-color: var(--lime);
-  background: #eef2df;
-  color: var(--lime);
-}
-.rack label {
-  display: grid;
-  grid-template-columns: 90px 1fr auto;
-  gap: 10px;
-  margin: 13px 0;
-  align-items: center;
-  font-weight: 500;
-}
-.rack input,
-.rack progress {
-  width: 100%;
-  min-width: 0;
-  accent-color: var(--lime);
-  padding: 0;
-}
-.rack output {
-  width: 45px;
-  text-align: right;
-  font:
-    13px ui-monospace,
-    monospace;
-}
-.rack select {
-  background: var(--field);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 8px;
-  grid-column: 2/-1;
-}
-.resetMix {
-  font-size: 12px;
-}
-.renderMix {
-  background: var(--lime);
-  color: white;
-  border-radius: 8px;
-  padding: 15px;
-  width: 100%;
-  margin: 12px 0;
-}
-.renderMix:hover {
-  color: white;
-  background: #2f3a0d;
-}
-.room dialog {
-  width: min(1080px, 94vw);
-  padding: 24px;
-  border: 0;
-  border-radius: 14px;
-  max-height: 90dvh;
-}
-.room dialog::backdrop {
-  background: #101309a6;
-}
-.mixSend {
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-.mixSend > * {
-  background: var(--field);
-}
-@media (max-width: 820px) {
-  .desk {
-    grid-template-columns: 100%;
-  }
-  .room dialog {
-    padding: 14px;
-  }
-  .tracks {
-    gap: 5px;
-  }
-  .tracks button {
-    padding: 9px;
-  }
-  .mixTransport span {
-    text-align: right;
-  }
-  .room small {
-    font-size: 11px;
-  }
-  .bar nav {
-    width: 100%;
-  }
-  .bar {
-    flex-wrap: wrap;
-    height: auto;
-  }
-  .bar nav button {
-    min-height: 42px;
-  }
-}
-.mixMonitor > video {
-  position: absolute;
-  inset: 0;
-}
-@media (max-width: 620px) {
-  .bar nav {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0 15px;
-    height: auto;
-    overflow: visible;
-  }
-  .bar nav button {
-    min-height: 34px;
-    height: 34px;
-    font-size: 11px;
-  }
-  .bar {
-    gap: 4px;
-  }
-}
-.room .options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-.room .options button {
-  padding: 11px 7px;
-  justify-content: flex-start;
-  font-size: 13px;
-  gap: 7px;
-}
 .prop.sculpt {
   aspect-ratio: 640/720;
   background: none;
@@ -315,8 +127,201 @@
   width: 100%;
   height: 100%;
 }
-@media (max-width: 365px) {
-  .room .options button {
-    font-size: 11px;
+
+.tracks {
+  margin-top: 10px;
+}
+.tracks button {
+  min-height: 56px;
+  padding: 8px 14px;
+  gap: 12px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+.tracks button:hover {
+  background: var(--press);
+}
+.tracks button:not(:last-child) {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+}
+.tracks span {
+  min-width: 0;
+}
+.tracks :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tracks b {
+  font-size: 13px;
+  font-weight: 540;
+}
+.rack {
+  position: sticky;
+  top: calc(var(--head) + 16px);
+  max-height: calc(100dvh - var(--head) - 32px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 18px 18px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.rack fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  min-width: 0;
+}
+.rack legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.options button {
+  min-height: 40px;
+  padding: 0 10px;
+  gap: 8px;
+  justify-content: flex-start;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--field);
+}
+.options button:hover {
+  background: var(--press);
+}
+.options button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.rack label {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 10px;
+  margin: 8px 0;
+}
+.rack input {
+  width: 100%;
+}
+.rack output {
+  width: 40px;
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rack select {
+  height: 36px;
+  grid-column: 2/-1;
+}
+.resetMix {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.resetMix:hover {
+  color: var(--ink);
+}
+.rack .act {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -18px;
+  padding: 12px 18px;
+  text-align: center;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.rack .act [role="status"] {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.renderMix {
+  width: 100%;
+  height: 46px;
+  margin: 8px 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 580;
+}
+.renderMix:hover {
+  background: #37373c;
+}
+.rack progress {
+  margin-top: 12px;
+}
+.room dialog {
+  width: min(1180px, 95vw);
+  max-height: 92dvh;
+}
+.room dialog .roomTitle {
+  margin-bottom: 14px;
+}
+.room dialog .filmBrowser article > video {
+  height: 46dvh;
+}
+.room dialog .filmList {
+  top: 0;
+  max-height: 60dvh;
+}
+.mixSend {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.mixSend > * {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--field);
+}
+.mixSend > *:hover {
+  background: var(--press);
+}
+.mixSend > button {
+  background: var(--ink);
+  color: #fff;
+}
+.mixSend > button:hover {
+  background: #37373c;
+}
+@media (max-width: 1080px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+@media (max-width: 860px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rack {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .rack .act {
+    border-radius: 0 0 var(--r-l) var(--r-l);
+  }
+  .room dialog {
+    padding: 16px;
+  }
+  .tracks button {
+    padding: 8px 10px;
+  }
+  .tracks button:not(:last-child) svg {
+    display: none;
+  }
+  .mixTransport span {
+    text-align: right;
   }
 }

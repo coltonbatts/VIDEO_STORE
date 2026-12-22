@@ -405,7 +405,7 @@ function Studio({
                 style={{
                   left: (s.start / duration) * 100 + "%",
                   width: ((s.end - s.start) / duration) * 100 + "%",
-                  background: `linear-gradient(90deg,#525846,#afc078 ${(100 * p.fadeIn) / (s.end - s.start)}%,#afc078 ${100 - (100 * p.fadeOut) / (s.end - s.start)}%,#525846)`,
+                  background: `linear-gradient(90deg,#77777f,#e4e4e8 ${(100 * p.fadeIn) / (s.end - s.start)}%,#e4e4e8 ${100 - (100 * p.fadeOut) / (s.end - s.start)}%,#77777f)`,
                 }}
               >
                 {s.text || "Title"}
