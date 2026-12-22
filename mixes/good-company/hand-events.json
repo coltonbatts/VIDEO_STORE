@@ -1,0 +1,1 @@
+[{"type":"loss","t":0,"dur":0.25},{"type":"tracking","t":0.1,"dur":1.0,"from":0.4,"to":1.1,"strength":1},{"type":"tracking","t":3.0,"dur":0.5,"from":1.0,"to":0.8,"strength":0.7},{"type":"roll","t":5.55,"dur":0.35,"turns":1},{"type":"loss","t":5.8,"dur":0.25}]
