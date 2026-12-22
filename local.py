@@ -91,7 +91,7 @@ def external():
             [
                 "pgrep",
                 "-f",
-                "[l]tx-2-mlx generate|[m]lx_video.models.wan_2.generate --model-dir",
+                "[l]tx-2-mlx (generate|a2v|extend|retake)|[m]lx_video.models.wan_2.generate --model-dir",
             ],
             capture_output=True,
         ).returncode
@@ -122,7 +122,91 @@ def timed_lines(value, frames):
     return lines
 
 
-def prepare(data, source=None):
+def decode_image(value, label="starting image"):
+    if not value:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"Choose a {label}.")
+    match = re.fullmatch(
+        r"data:image/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", value
+    )
+    if not match:
+        raise ValueError("Choose a PNG, JPEG or WebP.")
+    raw = base64.b64decode(match[1], validate=True)
+    if len(raw) > 8388608:
+        raise ValueError("Choose an image under 8 MB.")
+    return raw
+
+
+def decode_audio(value):
+    if not value:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Choose an audio file.")
+    match = re.fullmatch(
+        r"data:audio/(?:wav|x-wav|wave|mpeg|mp3|mp4|x-m4a|aac|ogg|webm|flac);base64,([A-Za-z0-9+/=]+)",
+        value,
+    )
+    if not match:
+        raise ValueError("Choose a WAV, MP3, M4A, OGG, FLAC or WebM audio file.")
+    raw = base64.b64decode(match[1], validate=True)
+    if len(raw) > 12582912:
+        raise ValueError("Choose an audio file under 12 MB.")
+    return raw
+
+
+def save_png(folder, raw, target, temp_name):
+    original = folder / temp_name
+    original.write_bytes(raw)
+    try:
+        subprocess.run(
+            ["sips", "-s", "format", "png", "--out", str(target), str(original)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError as err:
+        raise ValueError("Could not read that image file.") from err
+    finally:
+        if original.exists():
+            original.unlink()
+
+
+def save_wav(folder, raw, target):
+    original = folder / "source.audio"
+    original.write_bytes(raw)
+    try:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-nostdin",
+                "-v",
+                "error",
+                "-y",
+                "-i",
+                str(original),
+                "-map",
+                "0:a:0",
+                "-ac",
+                "2",
+                "-ar",
+                "48000",
+                "-c:a",
+                "pcm_s16le",
+                str(target),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError as err:
+        raise ValueError("Could not decode that audio track.") from err
+    finally:
+        if original.exists():
+            original.unlink()
+
+
+def prepare(data, source=None, end_source=None, audio_source=None):
     prompt, seconds = data.get("prompt"), data.get("seconds")
     seed = data.get("seed", secrets.randbelow(2147483647))
     if (
@@ -145,18 +229,26 @@ def prepare(data, source=None):
         reason = wan_backend.check()
         if reason:
             raise ValueError(reason)
-    image = data.get("image")
-    if image:
-        if not isinstance(image, str):
-            raise ValueError("Choose a starting image.")
-        match = re.fullmatch(
-            r"data:image/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", image
-        )
-        if not match:
-            raise ValueError("Choose a PNG, JPEG or WebP.")
-        image = base64.b64decode(match[1], validate=True)
-        if len(image) > 8388608:
-            raise ValueError("Choose an image under 8 MB.")
+    image = decode_image(data.get("image"), "starting image")
+    end_image = decode_image(data.get("endImage"), "ending image")
+    audio = decode_audio(data.get("audio"))
+    has_end = bool(end_source or end_image)
+    has_audio = bool(audio_source or audio)
+    if has_end and engine != "ltx":
+        raise ValueError("Ending frames need LTX-2.5.")
+    if has_audio and engine != "ltx":
+        raise ValueError("Sound-driven video needs LTX-2.5.")
+    audio_start = data.get("audioStart", 0)
+    if audio_start in ("", None):
+        audio_start = 0
+    if (
+        isinstance(audio_start, bool)
+        or not isinstance(audio_start, (int, float))
+        or audio_start < 0
+        or audio_start > 3600
+    ):
+        raise ValueError("Audio start must be between 0 and 3,600 seconds.")
+    audio_start = round(float(audio_start), 2)
     large = data.get("large") is True
     if large and (engine != "ltx" or seconds > 7):
         raise ValueError("1024 × 576 supports LTX clips up to 7 seconds.")
@@ -178,24 +270,56 @@ def prepare(data, source=None):
     lines = timed_lines(data.get("lines"), frames)
     if lines and engine != "ltx":
         raise ValueError("Timed lines need LTX-2.5.")
+    if lines and has_audio:
+        raise ValueError("Timed lines cannot be combined with an input audio track.")
     if len(prompt) + sum(map(len, lines)) > 4000:
         raise ValueError("Keep the prompt and timed lines under 4,000 characters.")
     name = "take-" + time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
     folder = root / name
     folder.mkdir(mode=0o700)
-    (folder / "prompt.txt").write_text(prompt)
-    frame = folder / "opening.png"
-    if source:
-        shutil.copyfile(source, frame)
-    elif image:
-        original = folder / "source.img"
-        original.write_bytes(image)
-        subprocess.run(
-            ["sips", "-s", "format", "png", "--out", str(frame), str(original)],
-            check=True,
-            stdout=subprocess.DEVNULL,
+    try:
+        (folder / "prompt.txt").write_text(prompt)
+        frame = folder / "opening.png"
+        if source:
+            shutil.copyfile(source, frame)
+        elif image:
+            save_png(folder, image, frame, "source.img")
+        end_frame = folder / "ending.png"
+        if end_source:
+            shutil.copyfile(end_source, end_frame)
+        elif end_image:
+            save_png(folder, end_image, end_frame, "end.img")
+        sound_file = folder / "audio.wav"
+        if audio_source:
+            shutil.copyfile(audio_source, sound_file)
+        elif audio:
+            save_wav(folder, audio, sound_file)
+    except Exception:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    has_start = frame.exists()
+    has_end = end_frame.exists()
+    has_audio = sound_file.exists()
+    if has_audio:
+        mode = (
+            "Audio + Bridge"
+            if has_start and has_end
+            else "Audio + Image"
+            if has_start
+            else "Audio + End"
+            if has_end
+            else "Audio"
         )
-        original.unlink()
+    else:
+        mode = (
+            "Bridge"
+            if has_start and has_end
+            else "Image"
+            if has_start
+            else "End frame"
+            if has_end
+            else "Text"
+        )
     item = dict(
         name=name,
         engine=engine,
@@ -210,24 +334,48 @@ def prepare(data, source=None):
         lines=lines,
         fps=fps,
         frames=frames,
-        mode="Image" if frame.exists() else "Text",
+        mode=mode,
+        hasStart=has_start,
+        hasEnd=has_end,
+        hasAudio=has_audio,
+        audioStart=audio_start if has_audio else 0,
     )
     write(folder, item, "Queued")
     return folder
 
 
 def render(folder, item, handle):
-    args = [
-        str(cli),
-        "generate",
-        "--model",
-        str(root / "model"),
-        "--distilled",
-        "--video-decoder",
-        "conv",
-    ]
-    if item["mode"] == "Image":
+    has_audio = (folder / "audio.wav").is_file()
+    has_start = (folder / "opening.png").is_file()
+    has_end = (folder / "ending.png").is_file()
+    if has_audio:
+        args = [
+            str(cli),
+            "a2v",
+            "--model",
+            str(root / "model"),
+            "--distilled",
+            "--audio",
+            str(folder / "audio.wav"),
+        ]
+        if item.get("audioStart"):
+            args += ["--audio-start", str(item["audioStart"])]
+    else:
+        args = [
+            str(cli),
+            "generate",
+            "--model",
+            str(root / "model"),
+            "--distilled",
+            "--video-decoder",
+            "conv",
+        ]
+    if has_start and has_end:
+        args += ["--image", str(folder / "opening.png"), "0", "1.0"]
+    elif has_start:
         args += ["--image", str(folder / "opening.png")]
+    if has_end:
+        args += ["--image", str(folder / "ending.png"), "last", "1.0", "guide"]
     for flag, key in [
         ("width", "width"),
         ("height", "height"),
@@ -236,7 +384,7 @@ def render(folder, item, handle):
         ("seed", "seed"),
     ]:
         args += ["--" + flag, str(item[key])]
-    lines = item.get("lines") or []
+    lines = [] if has_audio else (item.get("lines") or [])
     for line, length in zip(lines, beat_lengths(len(lines) or 1, item["frames"])):
         args += ["--segment", line, str(length)]
     temp = folder / "partial.mp4"
@@ -422,14 +570,18 @@ def snapshot(data=None):
             if action == "counterpart":
                 if i["state"] != "Saved" or i["seconds"] > 5:
                     raise ValueError("Choose a completed 3–5 second take.")
-                if i.get("large") or i.get("lines"):
-                    raise ValueError("Wan can't match 1024 × 576 or timed lines.")
+                if i.get("large") or i.get("lines") or i.get("hasEnd") or i.get("hasAudio"):
+                    raise ValueError(
+                        "Wan can't match 1024 × 576, timed lines, ending frames or audio tracks."
+                    )
                 settings.update(
                     engine="ltx" if i["engine"] == "wan" else "wan", steps=40
                 )
             prepare(
                 settings,
-                p / "opening.png" if i["mode"] == "Image" else None,
+                p / "opening.png" if (p / "opening.png").is_file() else None,
+                p / "ending.png" if (p / "ending.png").is_file() else None,
+                p / "audio.wav" if (p / "audio.wav").is_file() else None,
             )
         elif action == "enqueue":
             prepare(data)

@@ -1,0 +1,140 @@
+{
+ "astral-verbatim": {
+  "prompt": "A genuine off-air VHS recording of a 1993 American late-night infomercial for a psychic appliance. One continuous 4:3 shot. On a cheap purple velvet studio set with silver tinsel stars, a glamorous middle-aged hostess with huge auburn hair, gold earrings and a teal satin blazer holds up a translucent pink corded telephone receiver. She looks straight into the lens and says in a hushed, perfectly sincere American sales voice, “Your future is on line two.” Slow clunky studio zoom toward her face. On ‘two’ a tiny white lightning storm flickers INSIDE the clear pink handset, lighting her cheek. She holds a knowing smile. A cheesy gold italic serif lower third reads ‘ASTRAL LINE’ throughout. Soft interlaced broadcast video, hot pink chroma bleed, a thin tracking ripple at the bottom, faded blacks. Glassy FM synth chime under clear dialogue, faint tape hiss. Full frame tape footage, no TV border."
+ },
+ "astral": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium shot from the waist up, centered. A glamorous slim hostess in her late forties with big smooth feathered blow-dried auburn hair, a voluminous 1980s soap opera blowout with swept bangs and soft straight layers down to her shoulders, glamorous eye makeup, chunky gold earrings and a shiny teal satin blouse stands in front of bright magenta-purple velvet curtains with silver tinsel strands and small sparkling silver stars. She holds a glossy pale pink telephone handset to her ear, its curly pink cord hanging down. She looks straight into the lens. The camera zooms in slowly and steadily to a close-up of her face. Clear close-miked female voice, glassy FM synthesizer chime, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "She looks into the lens and says in a hushed, sincere American sales voice: \"Your future is on line two.\"",
+    8
+   ],
+   [
+    "Silent now, she smiles knowingly with closed lips. A burst of bright white electricity erupts from the pink telephone in her hand, jagged miniature lightning bolts arc around the earpiece, and white flashes light up her cheek and hair. Loud electric crackling zap.",
+    5
+   ]
+  ]
+ },
+ "dream-verbatim": {
+  "prompt": "Genuine off-air VHS recording, 1993 American late-night mail-order infomercial for a lucid dreaming audio cassette. One continuous 4:3 studio shot, subtle clunky optical push-in. On the left, a middle-aged hostess with huge feathered auburn hair, pearl earrings and a shiny lavender satin blazer holds a pale pink compact audio cassette beside her face. On the right a large ornate oval gold mirror clearly shows the same woman's face. Purple velvet curtains, silver foil stars, soft teal rim light. She smiles directly into the lens and says in a warm, utterly sincere American sales voice, “Tonight, let someone else dream for you.” The uncanny practical TV trick: halfway through, only the woman IN THE MIRROR closes her eyes and gently bows her head asleep. The real presenter stays wide awake, looking straight at us with a frozen sales smile. Hold both faces in frame to the end. A gold italic serif lower third reads ‘THE DREAM INSTITUTE’ throughout. Soft analog interlaced broadcast look, pink chroma bleed, thin tracking noise at bottom, full frame. Dreamy glassy FM synthesizer lullaby under clear speech, faint tape hiss, one low detuned chime at the end."
+ },
+ "dream": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium close two-shot, camera almost still. On the left, a glamorous slim hostess in her late forties with big smooth feathered blow-dried auburn hair, a voluminous 1980s soap opera blowout with swept bangs and soft straight layers down to her shoulders, pearl earrings, red lipstick and a shiny pale lavender satin blazer faces the camera, holding a flat pale pink cassette tape case beside her cheek. On the right, close beside her, a large plain oval mirror in a smooth antique gold frame is filled by her reflection: the same woman, same feathered auburn hair and lavender blazer, her whole face centered in the mirror. Bright magenta-purple velvet curtains and big glittering silver stars behind. Both faces stay fully in frame the whole time. Clear close-miked female voice, dreamy glassy FM synthesizer lullaby, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "Both the woman and her reflection smile with eyes open. The woman on the left looks into the lens and says in a warm, sincere American sales voice: \"Tonight, let someone else dream for you.\"",
+    7
+   ],
+   [
+    "The woman on the left is silent and holds a frozen smile, eyes wide open, staring into the lens without blinking. In the mirror on the right, the reflection's eyes are fully closed, her face goes slack and her head sinks down, fast asleep. A low detuned chime.",
+    6
+   ]
+  ]
+ },
+ "astral-v1": {
+  "prompt": "Live action 1993 American late-night TV infomercial, shot on a broadcast studio tube video camera, saturated standard definition video, hard glossy studio key light, soft teal rim light on the hair. Medium shot from the waist up, centered. A glamorous middle-aged hostess with enormous feathered auburn hair, large gold hoop earrings and a shiny teal satin blazer sits in front of deep purple velvet curtains hung with silver tinsel and glittering silver stars. She holds a glossy pale pink telephone handset against the side of her face, its curly pink cord hanging down. She looks straight into the lens. The camera zooms in slowly and steadily from her waist to a close-up of her face. Clear close-miked female voice, glassy FM synthesizer chime, faint tape hiss. One continuous shot. No text, no captions, no logos.",
+  "segments": [
+   [
+    "She looks into the lens and says in a hushed, sincere American sales voice: \"Your future is on line two.\"",
+    8
+   ],
+   [
+    "She stops talking and holds a knowing closed-mouth smile. Tiny white lightning bolts crackle and flash around the pink telephone handset, flickering white light on her cheek. Electric crackle and a synthesizer chime.",
+    5
+   ]
+  ]
+ },
+ "dream-v1": {
+  "prompt": "Live action 1993 American late-night TV infomercial, shot on a broadcast studio tube video camera, saturated standard definition video, hard glossy studio key light, soft teal rim light on the hair. Medium close two-shot. On the left, a glamorous middle-aged hostess with enormous feathered auburn hair, pearl earrings, red lipstick and a shiny lavender satin blazer faces the camera, holding a pale pink audio cassette beside her cheek. On the right, close beside her, stands a large oval mirror in an ornate gold frame, and in it the reflection of the same woman, same auburn hair and lavender blazer, large and clearly visible. Deep purple velvet curtains and glittering silver stars behind. Very slow push-in. Clear close-miked female voice, dreamy glassy FM synthesizer lullaby, faint tape hiss. One continuous shot. No text, no captions, no logos.",
+  "segments": [
+   [
+    "Both the woman and her reflection smile with eyes open. The woman on the left looks into the lens and says in a warm, sincere American sales voice: \"Tonight, let someone else dream for you.\"",
+    8
+   ],
+   [
+    "The woman on the left stops talking and keeps a frozen smile, eyes wide open, staring into the lens. In the mirror on the right, the reflection closes her eyes and her head slowly droops forward, asleep. A low detuned chime.",
+    5
+   ]
+  ]
+ },
+ "astral-v3": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium shot from the waist up, centered. A glamorous slender hostess of fifty with high cheekbones, fine lines around her eyes, with huge wide teased light auburn hair, airy and wispy, brushed back and feathered out at the sides in soft layers, with light broken wispy bangs and flyaway strands glowing in a teal backlight, glamorous eye makeup, chunky gold earrings and a shiny teal satin blouse stands in front of rich purple velvet curtains with silver tinsel strands and small sparkling silver stars. She holds a glossy pale pink telephone handset to her ear, its curly pink cord hanging down. She looks straight into the lens. The camera zooms in slowly and steadily to a close-up of her face. Clear close-miked female voice, glassy FM synthesizer chime, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "She looks into the lens and says in a hushed, sincere American sales voice: \"Your future is on line two.\"",
+    8
+   ],
+   [
+    "Silent now, she smiles knowingly with closed lips. A burst of bright white electricity erupts from the pink telephone in her hand, jagged miniature lightning bolts arc around the earpiece, and white flashes light up her cheek and hair. Loud electric crackling zap.",
+    5
+   ]
+  ]
+ },
+ "dream-v3": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium close two-shot, camera almost still. On the left, a glamorous slender hostess of fifty with high cheekbones, fine lines around her eyes, with huge wide teased light auburn hair, airy and wispy, brushed back and feathered out at the sides in soft layers, with light broken wispy bangs and flyaway strands glowing in a teal backlight, pearl earrings, red lipstick and a shiny pale lavender satin blazer faces the camera, holding a flat pale pink cassette tape case beside her cheek. On the right, close beside her, a large plain oval mirror in a smooth antique gold frame is filled by her reflection: the same woman, same feathered auburn hair and lavender blazer, her whole face centered in the mirror, holding the same pink case beside her cheek the entire time. Neither moves her hands. Rich purple velvet curtains and big glittering silver stars behind. Both faces stay fully in frame the whole time. Clear close-miked female voice, dreamy glassy FM synthesizer lullaby, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "Both the woman and her reflection smile with eyes open. The woman on the left looks into the lens and says in a warm, sincere American sales voice: \"Tonight, let someone else dream for you.\"",
+    7
+   ],
+   [
+    "The woman on the left is silent and holds a frozen smile, eyes wide open, staring into the lens without blinking. In the mirror on the right, the reflection's eyes are fully closed, her face goes slack and her head sinks down, fast asleep. A low detuned chime.",
+    6
+   ]
+  ]
+ },
+ "astral-v4": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium shot from the waist up, centered. A glamorous slim hostess of fifty with high cheekbones with big fluffy feathered light auburn hair, a voluminous 1980s soap opera blowout, wide soft layers swept back at the sides to her shoulders, light wispy parted bangs, glamorous eye makeup, chunky gold earrings and a shiny green-teal satin blazer stands in front of bright purple velvet curtains with silver tinsel strands and small sparkling silver stars. She holds a glossy pale pink telephone handset to her ear, its curly pink cord hanging down. She looks straight into the lens. The camera zooms in slowly and steadily to a close-up of her face. Clear close-miked female voice, glassy FM synthesizer chime, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "She looks into the lens and says in a hushed, sincere American sales voice: \"Your future is on line two.\"",
+    8
+   ],
+   [
+    "Silent now, she smiles knowingly with closed lips. A burst of bright white electricity erupts from the pink telephone in her hand, jagged miniature lightning bolts arc around the earpiece, and white flashes light up her cheek and hair. Loud electric crackling zap.",
+    5
+   ]
+  ]
+ },
+ "dream-v4": {
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, bright flat frontal studio lighting, everything evenly lit, rich saturated color, gentle glow on highlights. Medium close two-shot, camera almost still. On the left, a glamorous slim hostess of fifty with high cheekbones with big fluffy feathered light auburn hair, a voluminous 1980s soap opera blowout, wide soft layers swept back at the sides to her shoulders, light wispy parted bangs, pearl earrings, red lipstick and a shiny pale lavender satin blazer faces the camera, holding a flat pale pink cassette tape case beside her cheek. On the right, close beside her, a large plain oval mirror in a smooth antique gold frame is filled by her reflection: the same woman, same feathered auburn hair and lavender blazer, her whole face centered in the mirror, holding the same pink case beside her cheek the entire time. A soft teal rim light edges her hair. Bright purple velvet curtains and big glittering silver stars behind. Both faces stay fully in frame the whole time. Clear close-miked female voice, dreamy glassy FM synthesizer lullaby, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "Both the woman and her reflection smile with eyes open. The woman on the left looks into the lens and says in a warm, sincere American sales voice: \"Tonight, let someone else dream for you.\"",
+    7
+   ],
+   [
+    "The woman on the left is silent and holds a frozen smile, eyes wide open, staring into the lens without blinking. In the mirror on the right, the reflection's eyes are fully closed, her face goes slack and her head sinks down, fast asleep. A low detuned chime.",
+    6
+   ]
+  ]
+ },
+ "astral-still": {
+  "image": "data/mixes/infomercial/stills/astral.png",
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, glossy studio lighting. A glamorous hostess of fifty with big feathered auburn hair, gold earrings and a teal satin blazer stands in front of purple velvet curtains with silver tinsel and stars, holding a pale pink corded telephone handset to her ear and looking straight into the lens. The camera zooms in slowly and steadily the whole time, from her waist to a close-up of her face. Clear close-miked female voice, faint tape hiss. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "She looks into the lens and says in a hushed, sincere American sales voice: \"Your future is on line two.\"",
+    8
+   ],
+   [
+    "Silent now, she smiles knowingly with closed lips. A burst of bright white electricity erupts from the pink telephone in her hand, jagged miniature lightning bolts arc around the earpiece, and white flashes light up her cheek and hair. Loud electric crackling zap.",
+    5
+   ]
+  ]
+ },
+ "dream-still": {
+  "image": "data/mixes/infomercial/stills/dream.png",
+  "prompt": "A 1993 American late-night TV infomercial recorded on videotape in a small cable studio. Soft standard definition broadcast video, glossy studio lighting. On the left, a glamorous hostess of fifty with big feathered auburn hair, pearl earrings, red lipstick and a lavender satin blazer holds a flat pale pink cassette case beside her cheek and looks into the lens. On the right, a large oval gold mirror shows her reflection holding the same case. Purple velvet curtains and glittering silver stars. The camera barely moves, both faces and the mirror stay in frame, hands hold still. The hostess is talking to the viewer. Clear loud close-miked female speech in a quiet studio, no music. One continuous shot. No text, no captions.",
+  "segments": [
+   [
+    "The hostess on the left talks straight into the lens, lips moving clearly, and says in a warm, sincere American sales voice: \"Tonight, let someone else dream for you.\" Her reflection talks along with her.",
+    8
+   ],
+   [
+    "The hostess on the left is silent and holds a frozen smile, head still, eyes wide open, staring into the lens. In the mirror on the right, only the reflection's eyes close, her face goes slack and her head sinks down, fast asleep.",
+    5
+   ]
+  ]
+ }
+}

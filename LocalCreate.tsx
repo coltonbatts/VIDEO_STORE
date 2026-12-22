@@ -10,6 +10,10 @@ type Job = {
   peakGiB?: number;
   large?: boolean;
   lines?: string[];
+  hasStart?: boolean;
+  hasEnd?: boolean;
+  hasAudio?: boolean;
+  audioStart?: number;
   generation?: number;
   mode?: string;
   name: string;
@@ -35,6 +39,9 @@ type Take = {
   mb?: number;
   peakGiB?: number;
   lines?: string[];
+  hasEnd?: boolean;
+  hasAudio?: boolean;
+  audioStart?: number;
 };
 type Snapshot = {
   machine: {
@@ -53,12 +60,49 @@ type Snapshot = {
 const clock = (s: number) =>
   Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 
+const readDataUrl = (f: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsDataURL(f);
+  });
+
+function encodeWav(buffer: AudioBuffer) {
+  const ch = buffer.getChannelData(0);
+  const sampleRate = buffer.sampleRate;
+  const out = new ArrayBuffer(44 + ch.length * 2);
+  const view = new DataView(out);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + ch.length * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, ch.length * 2, true);
+  for (let i = 0; i < ch.length; i++) {
+    const s = Math.max(-1, Math.min(1, ch[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([out], { type: "audio/wav" });
+}
+
 export function useLocalCreate(
   enabled: boolean,
   api: (path: string, body?: object) => Promise<any>,
   prompt: string,
   imageMode: boolean,
   image?: string,
+  setStartFrame?: (dataUrl?: string) => void,
 ) {
   const [engine, setEngine] = useState<Engine>("ltx");
   const [steps, setSteps] = useState(40);
@@ -68,10 +112,21 @@ export function useLocalCreate(
   const canLarge = !wan && seconds <= 7;
   const large = canLarge && frame === "large";
   const wide = frame !== "square";
+  const [endImage, setEndImage] = useState<string>();
+  const [soundMode, setSoundMode] = useState(false);
+  const [audioData, setAudioData] = useState<string>();
+  const [audioLabel, setAudioLabel] = useState("");
+  const [audioStart, setAudioStart] = useState("0");
+  const [recording, setRecording] = useState(false);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recChunks = useRef<Blob[]>([]);
+  const recTimer = useRef<number | undefined>(undefined);
   const [timed, setTimed] = useState(false);
   const [script, setScript] = useState("");
+  const activeSound = !wan && soundMode;
   const lines =
-    timed && !wan
+    timed && !wan && !activeSound
       ? script
           .split("\n")
           .map((s) => s.replace(/^[\s\-–—•*]+/, "").trim())
@@ -85,13 +140,22 @@ export function useLocalCreate(
   );
   const length = prompt.length + lines.join("").length;
   const linesError =
-    !timed || wan
+    !timed || wan || activeSound
       ? ""
       : lines.length < 2
         ? "Add at least two timed lines."
         : lines.length > maxLines
           ? `Use up to ${maxLines} timed lines at this duration.`
           : "";
+  const soundError =
+    activeSound && !audioData
+      ? "Choose or record an audio track."
+      : activeSound &&
+          (Number.isNaN(Number(audioStart)) ||
+            Number(audioStart) < 0 ||
+            Number(audioStart) > 3600)
+        ? "Audio start must be 0 to 3,600 s."
+        : "";
   const [seed, setSeed] = useState("");
   const [other, compare] = useState("");
   const left = useRef<HTMLVideoElement>(null),
@@ -133,6 +197,96 @@ export function useLocalCreate(
       window.clearTimeout(timer);
     };
   }, [enabled, pending]);
+  async function uploadEnd(f?: File) {
+    if (!f) return;
+    if (
+      !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
+      f.size > 8388608
+    )
+      return report("Choose a JPEG, PNG or WebP up to 8 MB.");
+    setEndImage(await readDataUrl(f));
+    report("");
+  }
+  async function uploadAudio(f?: File) {
+    if (!f) return;
+    if (!f.type.startsWith("audio/") || f.size > 12582912)
+      return report("Choose an audio file (WAV, MP3, M4A, OGG, FLAC) under 12 MB.");
+    setAudioData(await readDataUrl(f));
+    setAudioLabel(f.name);
+    setSoundMode(true);
+    setTimed(false);
+    report("");
+  }
+  async function toggleRecord() {
+    if (recording) {
+      recorderRef.current?.stop();
+      setRecording(false);
+      window.clearInterval(recTimer.current);
+      return;
+    }
+    report("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      recChunks.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recChunks.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        try {
+          const blob = new Blob(recChunks.current, { type: recorder.mimeType || "audio/webm" });
+          const ctx = new AudioContext();
+          const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+          await ctx.close();
+          const wav = encodeWav(decoded);
+          setAudioData(await readDataUrl(wav));
+          setAudioLabel(`Mic recording (${decoded.duration.toFixed(1)} s)`);
+          setAudioStart("0");
+          setSoundMode(true);
+          setTimed(false);
+        } catch {
+          report("Could not encode mic recording. Try uploading a WAV or MP3.");
+        }
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecSeconds(0);
+      setRecording(true);
+      recTimer.current = window.setInterval(() => setRecSeconds((n) => n + 1), 1000);
+    } catch {
+      report("Microphone access denied or unavailable.");
+    }
+  }
+  async function captureFrame(target: "start" | "end", seekEnd = false) {
+    const v = left.current;
+    if (!v || !v.videoWidth || !v.videoHeight) {
+      notify("Wait for the video to load first.");
+      return;
+    }
+    if (seekEnd && Number.isFinite(v.duration) && v.duration > 0.1) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          v.removeEventListener("seeked", done);
+          resolve();
+        };
+        v.addEventListener("seeked", done, { once: true });
+        v.currentTime = Math.max(0, v.duration - 0.05);
+      });
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = v.videoWidth;
+    canvas.height = v.videoHeight;
+    canvas.getContext("2d")?.drawImage(v, 0, 0);
+    const dataUrl = canvas.toDataURL("image/png");
+    if (target === "start") {
+      setStartFrame?.(dataUrl);
+      notify(seekEnd ? "Last frame loaded as starting frame" : "Current frame loaded as starting frame");
+    } else {
+      setEndImage(dataUrl);
+      notify("Current frame loaded as ending frame");
+    }
+  }
   async function start(action = "enqueue", name?: string) {
     wait(true);
     report("");
@@ -152,6 +306,9 @@ export function useLocalCreate(
                 prompt,
                 seconds,
                 image: imageMode ? image : undefined,
+                endImage: !wan ? endImage : undefined,
+                audio: activeSound ? audioData : undefined,
+                audioStart: activeSound ? Number(audioStart || 0) : 0,
               },
         ),
       );
@@ -337,6 +494,124 @@ export function useLocalCreate(
             />
           </label>
           {!wan && (
+            <div className="directorBox">
+              <div className="directorHead">
+                <strong>Ending frame {imageMode && image && endImage ? "· Bridge" : ""}</strong>
+                <div className="directorActions">
+                  {imageMode && image && endImage && setStartFrame && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const prevStart = image;
+                        setStartFrame(endImage);
+                        setEndImage(prevStart);
+                      }}
+                    >
+                      Swap A ↔ B
+                    </button>
+                  )}
+                  {endImage && (
+                    <button type="button" onClick={() => setEndImage(undefined)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+              <label
+                className="endDrop"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  uploadEnd(e.dataTransfer.files[0]);
+                }}
+              >
+                {endImage ? (
+                  <>
+                    <img src={endImage} alt="" />
+                    <span>Replace ending frame</span>
+                  </>
+                ) : (
+                  <span>Drop or choose an ending frame to bridge two shots</span>
+                )}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => uploadEnd(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+          )}
+          {!wan && (
+            <label className="timedToggle">
+              <input
+                type="checkbox"
+                checked={soundMode}
+                onChange={(e) => {
+                  setSoundMode(e.target.checked);
+                  if (e.target.checked) setTimed(false);
+                }}
+              />{" "}
+              Drive with sound (a2v)
+            </label>
+          )}
+          {activeSound && (
+            <div className="directorBox">
+              <div className="directorHead">
+                <strong>{audioLabel || "Audio track"}</strong>
+                {audioData && (
+                  <div className="directorActions">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAudioData(undefined);
+                        setAudioLabel("");
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="directorActions">
+                <label>
+                  Choose audio
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={(e) => uploadAudio(e.target.files?.[0])}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={recording ? "recording" : ""}
+                  onClick={toggleRecord}
+                >
+                  {recording && <span className="recDot" />}
+                  {recording ? `Stop · ${clock(recSeconds)}` : "Record mic"}
+                </button>
+              </div>
+              {audioData && (
+                <div className="audioPreview">
+                  <audio controls src={audioData} />
+                  <label className="audioOffset">
+                    Start (s)
+                    <input
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="0.1"
+                      value={audioStart}
+                      onChange={(e) => setAudioStart(e.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
+              <small>
+                Freezes your audio in both passes so knocks, speech or beats drive the motion.
+              </small>
+            </div>
+          )}
+          {!wan && !activeSound && (
             <label className="timedToggle">
               <input
                 type="checkbox"
@@ -346,7 +621,7 @@ export function useLocalCreate(
               Timed lines
             </label>
           )}
-          {!wan && timed && (
+          {!wan && !activeSound && timed && (
             <div className="timedLines">
               <textarea
                 aria-label="Timed lines"
@@ -380,7 +655,13 @@ export function useLocalCreate(
                   : seconds === 60
                     ? "448 × 320"
                     : "384 × 256"}{" "}
-            · {fps} fps · {wan ? "Silent video" : "Audio included"}
+            · {fps} fps ·{" "}
+            {wan
+              ? "Silent video"
+              : activeSound
+                ? "Driven by your audio"
+                : "Audio included"}
+            {!wan && endImage && (imageMode && image ? " · Start → End bridge" : " · Ending anchor")}
             {large && " · Slower, sharper faces"}
           </p>
         </div>
@@ -390,10 +671,12 @@ export function useLocalCreate(
             disabled={
               !status ||
               pending ||
+              recording ||
               !!reason ||
               !prompt.trim() ||
               length > 4000 ||
               !!linesError ||
+              !!soundError ||
               (imageMode && !image)
             }
             onClick={() => start()}
@@ -411,7 +694,7 @@ export function useLocalCreate(
                 ? lines.length
                   ? "Shorten the prompt and timed lines to 4,000 characters."
                   : "Shorten the prompt to 4,000 characters."
-                : linesError || "Runs on this Mac · No API credits"}
+                : soundError || linesError || "Runs on this Mac · No API credits"}
           </small>
           {error && <p role="alert">{error}</p>}
         </div>
@@ -513,7 +796,9 @@ export function useLocalCreate(
             {clip.engine &&
               clip.seconds <= 5 &&
               !clip.large &&
-              !clip.lines?.length && (
+              !clip.lines?.length &&
+              !clip.hasEnd &&
+              !clip.hasAudio && (
                 <button
                   className="matchTake"
                   disabled={
@@ -528,6 +813,16 @@ export function useLocalCreate(
                   $0
                 </button>
               )}
+            {setStartFrame && (
+              <div className="frameTools">
+                <button type="button" onClick={() => captureFrame("start", true)}>
+                  Chain last frame → Start
+                </button>
+                <button type="button" onClick={() => captureFrame("end", false)}>
+                  Use current frame → End
+                </button>
+              </div>
+            )}
             {other && (
               <button className="quiet" onClick={playPair}>
                 Restart both · muted
@@ -566,6 +861,10 @@ export function useLocalCreate(
                     {t.mode} · {t.name.slice(-6)} · {t.state}
                     <small>
                       {t.width} × {t.height} · {t.frames} frames · seed {t.seed}
+                      {t.hasEnd ? " · end anchor" : ""}
+                      {t.hasAudio
+                        ? " · audio-driven" + (t.audioStart ? ` @ ${t.audioStart}s` : "")
+                        : ""}
                       {t.lines?.length
                         ? " · " + t.lines.length + " timed lines"
                         : ""}

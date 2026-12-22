@@ -188,6 +188,123 @@ exec ffmpeg -v error -f lavfi -i color=s=1024x576:r=24 -f lavfi -i anullsrc -t 7
         with self.assertRaisesRegex(ValueError, "Wan"):
             local.snapshot(dict(action="counterpart", name=p.name))
 
+    def test_bridge_and_audio_to_video(self):
+        import base64, io, wave, subprocess as sp
+
+        png_path = self.root / "tiny.png"
+        sp.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=red:s=16x16:d=0.1",
+                "-frames:v",
+                "1",
+                str(png_path),
+            ],
+            check=True,
+        )
+        png_url = "data:image/png;base64," + base64.b64encode(png_path.read_bytes()).decode()
+
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(b"\x00\x00" * 16000)
+        wav_url = "data:audio/wav;base64," + base64.b64encode(buf.getvalue()).decode()
+
+        # 1. Start -> End Bridge
+        bridge = local.prepare(
+            dict(
+                prompt="bridge shot",
+                seconds=3,
+                wide=True,
+                seed=7,
+                image=png_url,
+                endImage=png_url,
+            )
+        )
+        b_item = json.loads((bridge / "lab.json").read_text())
+        self.assertEqual(b_item["mode"], "Bridge")
+        self.assertTrue(b_item["hasStart"] and b_item["hasEnd"])
+        self.cli.write_text("""#!/bin/bash
+printf 'arg=%s\\n' "$@"
+while [[ "$1" != "--output" ]]; do shift; done
+exec ffmpeg -v error -f lavfi -i color=s=576x384:r=24 -f lavfi -i anullsrc -t 3.041667 -c:v libx264 -c:a aac "$2"
+""")
+        local.worker()
+        self.assertEqual(self.state(bridge), "Saved")
+        b_args = [
+            s[4:]
+            for s in (bridge / "render.log").read_text().splitlines()
+            if s.startswith("arg=")
+        ]
+        self.assertEqual(b_args[0], "generate")
+        self.assertIn("last", b_args)
+        self.assertIn("guide", b_args)
+        with patch.object(local.subprocess, "Popen"):
+            retried = local.snapshot(dict(action="retry", name=bridge.name))["queue"][0]
+        self.assertEqual(retried["mode"], "Bridge")
+        self.assertTrue((self.root / retried["name"] / "ending.png").is_file())
+        with self.assertRaisesRegex(ValueError, "Wan"):
+            local.snapshot(dict(action="counterpart", name=bridge.name))
+
+        # 2. Audio-to-video + End frame
+        a2v = local.prepare(
+            dict(
+                prompt="sound driven",
+                seconds=3,
+                wide=True,
+                seed=9,
+                endImage=png_url,
+                audio=wav_url,
+                audioStart=0.5,
+            )
+        )
+        a_item = json.loads((a2v / "lab.json").read_text())
+        self.assertEqual(a_item["mode"], "Audio + End")
+        self.assertEqual(a_item["audioStart"], 0.5)
+        self.assertTrue((a2v / "audio.wav").is_file())
+        local.worker()
+        self.assertEqual(self.state(a2v), "Saved")
+        a_args = [
+            s[4:]
+            for s in (a2v / "render.log").read_text().splitlines()
+            if s.startswith("arg=")
+        ]
+        self.assertEqual(a_args[0], "a2v")
+        self.assertIn("--audio", a_args)
+        self.assertIn("--audio-start", a_args)
+        self.assertIn("0.5", a_args)
+        self.assertNotIn("--video-decoder", a_args)
+        self.assertNotIn("--segment", a_args)
+
+        # 3. Validation guards
+        with self.assertRaisesRegex(ValueError, "Timed lines"):
+            local.prepare(
+                dict(
+                    prompt="conflict",
+                    seconds=3,
+                    wide=True,
+                    audio=wav_url,
+                    lines=["one", "two"],
+                )
+            )
+        with patch.object(local.wan_backend, "check", return_value=""):
+            with self.assertRaisesRegex(ValueError, "LTX-2.5"):
+                local.prepare(
+                    dict(prompt="wan end", seconds=3, engine="wan", endImage=png_url)
+                )
+            with self.assertRaisesRegex(ValueError, "LTX-2.5"):
+                local.prepare(
+                    dict(prompt="wan audio", seconds=3, engine="wan", audio=wav_url)
+                )
+
     def test_limits(self):
         with self.assertRaises(ValueError):
             local.prepare(dict(seconds=3, prompt="foo", seed=-1))

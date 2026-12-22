@@ -1,7 +1,6 @@
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import { MixingRoom } from "./MixingRoom";
-import { FootageLibrary } from "./FootageLibrary";
 import { useLocalCreate } from "./LocalCreate";
 import { StyleGuide } from "./StyleGuide";
 import { Compare } from "./Compare";
@@ -204,6 +203,9 @@ function App() {
     reset((n) => n + 1);
   }
   const [catalog, setCatalog] = useState(location.hash !== "#vibes");
+  const [storeKind, setStoreKind] = useState(
+    location.hash === "#library/mixes" ? "Mixes" : "All media",
+  );
   const [surreal, setSurreal] = useState(location.hash === "#surreal");
   const [between, setBetween] = useState(location.hash === "#between-takes");
   function browse(on: boolean) {
@@ -222,7 +224,12 @@ function App() {
     const route = () => {
       const [kind, id] = location.hash.slice(1).split("/");
       if (kind === "mixing") { go(7); return; }
-      if (kind === "library") { go(6); return; }
+      if (kind === "library") {
+        setStoreKind(id === "mixes" ? "Mixes" : "All media");
+        browse(true);
+        go(3);
+        return;
+      }
       if (kind === "create") {
         setLocal(true);
         go(0);
@@ -292,7 +299,21 @@ function App() {
   const modal = useRef<HTMLDialogElement>(null);
   const finalPrompt = compose(draft.prompt, style);
   const [local, setLocal] = useState(true);
-  const ltx = useLocalCreate(local && page === 0, api, finalPrompt, imageMode, draft.image);
+  const ltx = useLocalCreate(
+    local && page === 0,
+    api,
+    finalPrompt,
+    imageMode,
+    draft.image,
+    (nextImage) => {
+      if (nextImage) {
+        mode(true);
+        patch({ image: nextImage });
+      } else {
+        patch({ image: undefined });
+      }
+    },
+  );
   const clips = [
       ...history.filter((x) => !x.experiment || x.revealed),
       ...samples,
@@ -602,7 +623,10 @@ function App() {
                     jump("");
                     if (location.hash)
                       window.history.replaceState(null, "", location.pathname);
-                    if (i === 3) browse(true);
+                    if (i === 3) {
+                      setStoreKind("All media");
+                      browse(true);
+                    }
                     go(i);
                     filterBy("All");
                     find("");
@@ -612,7 +636,6 @@ function App() {
                 </button>
               );
             })}
-            <button className={page === 6 ? "active" : ""} aria-current={page === 6 ? "page" : undefined} onClick={() => {go(6); window.history.replaceState(null,"","#library")}}>Library</button>
             <button className={page === 7 ? "active" : ""} aria-current={page === 7 ? "page" : undefined} onClick={() => { go(7); window.history.replaceState(null,"","#mixing") }}>Mixing Room</button>
           </nav>
           {(page === 7 || page === 5 || (page === 0 && local)) ? <div className="account"><small>Local studio · $0</small></div> : page === 3 && !budget ? (
@@ -664,7 +687,6 @@ function App() {
             </button>
           </div>
         )}
-        {page === 6 && <FootageLibrary />}
         {page === 7 && <MixingRoom />}
         {page === 5 && (
           <section className="opening">
@@ -1186,6 +1208,7 @@ function App() {
               <Surreal />
             ) : catalog ? (
               <Store
+                initialKind={storeKind}
                 compare={(ids) => {
                   rememberPair(ids);
                   go(2);

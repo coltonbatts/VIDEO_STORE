@@ -1,4 +1,5 @@
 import type { Clip } from "./shared.ts";
+import type { Film } from "./footage.ts";
 import { blind, searchText } from "./compareClips.ts";
 export type Reference = {
   source: string | null;
@@ -33,6 +34,8 @@ export type Catalog = {
 export type Take = { id: string; at: number; model: string; prompt: string; seconds: number };
 export type Asset = {
   take?: Take;
+  film?: Film;
+  filmId?: string;
   id: string;
   name: string;
   kind: string;
@@ -98,7 +101,12 @@ function imported(f: Import): Asset {
   };
 }
 
-export function catalogAssets(clips: Clip[], data?: Catalog, takes: Take[] = []): Asset[] {
+export function catalogAssets(
+  clips: Clip[],
+  data?: Catalog,
+  takes: Take[] = [],
+  films: Film[] = [],
+): Asset[] {
   const sources = new Map(data?.titles.map((t) => [t.asset, t.source]));
   const jobs = clips.filter((c) => c.video && !c.demo).map(generated);
   const byId = new Map(jobs.map((a) => [a.id, a]));
@@ -123,7 +131,62 @@ export function catalogAssets(clips: Clip[], data?: Catalog, takes: Take[] = [])
     playable: true, src: "/api/local/" + t.id, kind: "Generated", model: t.model,
     detail: t.model + " · Local", prompt: t.prompt,
   }));
-  return [...jobs, ...files, ...local].sort((a, b) => b.at - a.at);
+  const existing = [...jobs, ...files, ...local];
+  const fileById = new Map(files.map((a) => [a.id, a]));
+  const localById = new Map(local.map((a) => [a.id, a]));
+  const extra: Asset[] = [];
+  for (const f of films) {
+    let matched: Asset | undefined = fileById.get(f.id);
+    if (!matched) {
+      for (const c of f.copies) {
+        const media = c.path.match(/\/data\/media\/([^/]+)\.mp4$/);
+        if (media && byId.has(media[1])) {
+          matched = byId.get(media[1]);
+          break;
+        }
+        const imp = c.path.match(/\/data\/(?:imports|renders)\/([^/.]+)/);
+        if (imp && fileById.has(imp[1])) {
+          matched = fileById.get(imp[1]);
+          break;
+        }
+        const take = c.path.match(/\/(take-\d{8}-\d{6}-[a-f0-9]{6})\/output\.mp4$/);
+        if (take && localById.has(take[1])) {
+          matched = localById.get(take[1]);
+          break;
+        }
+      }
+    }
+    if (matched) {
+      matched.filmId = f.id;
+      continue;
+    }
+    const isMix = f.copies.some((c) => c.path.includes("/data/mixes/"));
+    const primary =
+      (isMix ? f.copies.find((c) => c.path.includes("/data/mixes/")) : undefined) ??
+      f.copies[0];
+    if (!primary) continue;
+    extra.push({
+      id: f.id,
+      film: f,
+      filmId: f.id,
+      at: Math.max(...f.copies.map((c) => c.time)),
+      name: primary.prompt || primary.title,
+      kind: isMix ? "Mixes" : "Local & projects",
+      src: "/api/footage/" + f.id,
+      favorite: false,
+      playable: true,
+      prompt: primary.prompt || undefined,
+      model: primary.model || undefined,
+      detail: [
+        isMix ? "Mix" : primary.source,
+        primary.model,
+        f.copies.length > 1 ? f.copies.length + " copies" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
+  }
+  return [...existing, ...extra].sort((a, b) => b.at - a.at);
 }
 export function demoAsset(c: Clip, name: string, favorite: boolean): Asset {
   const asset = generated(c);
@@ -141,6 +204,11 @@ export function assetText(a: Asset, label = a.detail) {
     a.detail,
     a.file?.prompt,
     a.file?.notes,
+    a.film
+      ? a.film.copies
+          .map((c) => [c.path, c.source, c.title, c.prompt, c.model].join(" "))
+          .join(" ")
+      : "",
     a.clip ? searchText(a.clip, label) : "",
   ]
     .join(" ")

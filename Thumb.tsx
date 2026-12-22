@@ -45,39 +45,55 @@ export function Cover({
   onMissing: () => void;
 }) {
   const [hover, set] = useState(false);
+  const [near, setNear] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
   const timer = useRef(0);
-  const take = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const inlineVideo = !!(a.take || a.film);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!inlineVideo || !box.current) return;
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) setNear(true);
+      },
+      { rootMargin: "250px" },
+    );
+    seen.observe(box.current);
+    return () => seen.disconnect();
+  }, [inlineVideo]);
   function enter() {
     if (!a.playable || !canHover()) return;
     timer.current = window.setTimeout(() => {
-      if (a.take) take.current?.play().catch(() => {});
+      if (inlineVideo) video.current?.play().catch(() => {});
       else set(true);
     }, 140);
   }
   function leave() {
     window.clearTimeout(timer.current);
     set(false);
-    if (a.take && take.current) {
-      take.current.pause();
-      take.current.currentTime = 0.1;
+    if (inlineVideo && video.current) {
+      video.current.pause();
+      video.current.currentTime = 0.1;
     }
   }
   return (
-    <span className="picture" onMouseEnter={enter} onMouseLeave={leave}>
-      {a.take ? (
-        <video
-          ref={take}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          src={a.src + "#t=0.1"}
-          aria-label={a.name}
-          onLoadedMetadata={(e) =>
-            onShape(e.currentTarget.videoWidth / e.currentTarget.videoHeight)
-          }
-        />
+    <span ref={box} className="picture" onMouseEnter={enter} onMouseLeave={leave}>
+      {inlineVideo ? (
+        near ? (
+          <video
+            ref={video}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            src={a.src + "#t=0.1"}
+            aria-label={a.name}
+            onLoadedMetadata={(e) =>
+              onShape(e.currentTarget.videoWidth / e.currentTarget.videoHeight)
+            }
+          />
+        ) : null
       ) : (
         <img
           loading="lazy"

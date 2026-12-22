@@ -80,9 +80,9 @@ if (!recovery) {
   app.use("/api/footage", footage(() => lab.history(), films));
   app.use("/api/mixing", express.json({ limit: "4kb" }), mixing(films.locate));
 }
-app.use(express.json({ limit: "12mb" }));
-if (!recovery) app.use("/api/local", localRoutes());
+if (!recovery) app.use("/api/local", express.json({ limit: "36mb" }), localRoutes());
 else app.get("/api/local/catalog", (_, res) => res.json([]));
+app.use(express.json({ limit: "12mb" }));
 app.use("/api/archive", archive(root));
 app.get("/api/vibes", (_, res) => res.json(vibes.status(lab.history())));
 app.post("/api/vibes", async (req, res) =>

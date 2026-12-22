@@ -1,8 +1,9 @@
 import { TitleEditor } from "./TitleEditor";
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Heart, Plus, Upload, X, Search } from "lucide-react";
+import { Heart, Plus, Upload, X, Search, RefreshCcw } from "lucide-react";
 import { type Clip, money } from "./shared";
 import { blind } from "./compareClips";
+import type { Film, Inventory } from "./footage";
 import "./store.css";
 import { Cover, shape } from "./Thumb";
 import { catalogAssets, assetText, type Take, type Asset, type Catalog, type Reference } from "./assets";
@@ -15,6 +16,7 @@ export function Store({
   load,
   compare,
   useFrame,
+  initialKind,
 }: {
   clips: Clip[];
   favorites: boolean;
@@ -22,15 +24,20 @@ export function Store({
   load: () => Promise<void>;
   compare: (ids: string[]) => void;
   useFrame: (file: Blob, destination: "Create" | "Experiment") => Promise<void>;
+  initialKind?: string;
 }) {
   const [data, set] = useState<Catalog>(),
     [query, search] = useState(""),
-    [kind, filter] = useState("All media"),
+    [kind, filter] = useState(initialKind || "All media"),
     [group, pick] = useState(0),
     [selected, select] = useState(""),
     [message, say] = useState(""),
     [busy, wait] = useState(false),
+    [scanning, setScanning] = useState(false),
     [missing, fail] = useState(false);
+  useEffect(() => {
+    if (initialKind) filter(initialKind);
+  }, [initialKind]);
   const [repairs, offer] = useState<Record<string, File>>({});
   const [ratios, measure] = useState<Record<string, number>>({});
   const [posters, markPoster] = useState<Record<string, string>>({});
@@ -72,6 +79,21 @@ export function Store({
     else dialog.current?.close();
   }, [selected]);
   const [takes, setTakes] = useState<Take[]>([]);
+  const [films, setFilms] = useState<Film[]>([]);
+  async function scanFootage() {
+    setScanning(true);
+    try {
+      const inv: Inventory = await api("footage");
+      setFilms(inv.films ?? []);
+    } catch {
+      // Recovery mode or unavailable footage index; Store still shows archive + history.
+    } finally {
+      setScanning(false);
+    }
+  }
+  useEffect(() => {
+    void scanFootage();
+  }, []);
   useEffect(() => {
     let stopped = false;
     let timer: number;
@@ -87,7 +109,10 @@ export function Store({
     void update();
     return () => { stopped = true; window.clearTimeout(timer); };
   }, []);
-  const assets = useMemo(() => catalogAssets(clips, data, takes), [clips, data, takes]);
+  const assets = useMemo(
+    () => catalogAssets(clips, data, takes, films),
+    [clips, data, takes, films],
+  );
   const active = assets.find((a) => a.id === selected);
   const memberships = useMemo(() => {
     const groups = new Map<number, Set<string>>();
@@ -416,6 +441,8 @@ export function Store({
           {[
             "All media",
             "Generated",
+            "Mixes",
+            "Local & projects",
             "Images",
             "Midjourney",
             "Imported video",
@@ -439,6 +466,16 @@ export function Store({
         <button className="quiet" onClick={() => create().catch(report)}>
           <Plus />
           New collection
+        </button>
+        <button
+          className="quiet"
+          disabled={scanning}
+          onClick={() => {
+            void Promise.all([refresh(), scanFootage()]).catch(report);
+          }}
+        >
+          <RefreshCcw />
+          {scanning ? "Scanning…" : "Rescan"}
         </button>
         <input
           hidden
@@ -504,11 +541,13 @@ export function Store({
                   ? a.file?.parent
                     ? "Variation"
                     : "Still"
-                  : (a.take?.seconds ?? a.clip?.duration ?? a.file?.duration ?? 0).toFixed(1) +
-                    " s"}
+                  : a.film
+                    ? (a.film.bytes / 1048576).toFixed(1) + " MB"
+                    : (a.take?.seconds ?? a.clip?.duration ?? a.file?.duration ?? 0).toFixed(1) +
+                      " s"}
               </span>
             </button>
-            {!a.take && heart(a)}
+            {!a.take && !a.film && heart(a)}
             <div>
               <button title={a.name} onClick={() => open(a.id)}>{a.name}</button>
               <small title={a.detail + " · " + new Date(a.at).toLocaleDateString()}>
@@ -527,15 +566,57 @@ export function Store({
           open("");
         }}
       >
-        {active?.take ? (
+        {active?.take || active?.film ? (
           <>
             <div className="viewerBar">
-              <strong>{active.detail} · {active.id}</strong>
+              <strong>
+                {active.detail}
+                {active.take ? " · " + active.id : ""}
+              </strong>
               <button aria-label="Close" onClick={() => open("")}><X /></button>
             </div>
             <video style={{width:"100%", maxHeight:"60vh"}} src={active.src} controls playsInline />
             <p>{active.name}</p>
-            <a href={active.src} download={active.id + ".mp4"}>Download</a>
+            <div className="frameActions">
+              {active.filmId && (
+                <>
+                  <a
+                    className="quiet"
+                    href={"#mixing/plate/" + active.filmId}
+                    onClick={() => open("")}
+                  >
+                    Mix as background
+                  </a>
+                  <a
+                    className="quiet"
+                    href={"#mixing/screen/" + active.filmId}
+                    onClick={() => open("")}
+                  >
+                    Mix on screen
+                  </a>
+                </>
+              )}
+              <a
+                className="quiet"
+                href={active.src}
+                download={(active.take ? active.id : active.name.slice(0, 60).replace(/[^\w.-]+/g, "_")) + ".mp4"}
+              >
+                Download
+              </a>
+            </div>
+            {active.film && (
+              <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--muted)" }}>
+                <p>
+                  {(active.film.bytes / 1048576).toFixed(2)} MiB ·{" "}
+                  {new Date(active.at).toLocaleString()}
+                </p>
+                {active.film.copies.map((copy) => (
+                  <p key={copy.path} style={{ wordBreak: "break-all" }}>
+                    <strong>{copy.source}</strong> · <code>{copy.path}</code>
+                  </p>
+                ))}
+              </div>
+            )}
           </>
         ) : active && (
           <>
