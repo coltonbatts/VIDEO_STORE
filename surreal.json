@@ -1,0 +1,76 @@
+[
+  {
+    "id": "1-cabinet-tips",
+    "title": "The Cabinet Tips Over",
+    "batch": "First batch · December 19",
+    "note": "Light floods the office as it lands.",
+    "take": "take-20261219-131243-76e5a2",
+    "first": "forwards",
+    "forwards": "/api/local/series/1-cabinet-tips.mp4",
+    "prompt": "The heavy grey steel filing cabinet tips over. It leans forward, loses its balance and crashes face down toward the camera onto the brown carpet. As it falls, its drawers slide open and brilliant warm golden light pours out of them, spilling across the carpet like liquid and lighting up the beige walls and the dark doorway. The cabinet lies on the floor and the light keeps streaming out of the open drawers. The calendar, desk and computer stay still. The floor in front stays empty. Fixed view, no camera movement. Loud sound: a groan of bending steel, drawers rattling open, one huge heavy metal crash on the floor, then a low electric hum from the light. No dialogue, no music."
+  },
+  {
+    "id": "2-parking-lot-hole",
+    "title": "Parking Lot Hole",
+    "batch": "First batch · December 19",
+    "note": "An ordinary lot at dusk, until the round patch opens.",
+    "take": "take-20261219-130913-4d5417",
+    "first": "forwards",
+    "forwards": "/api/local/series/2-parking-lot-hole.mp4",
+    "prompt": "The round dark patch in the parking lot drops away and becomes a deep open hole in the ground, perfectly round, the size of a manhole. Strong warm orange light shines up out of the hole from far below, glowing on its inner walls and spilling across the surrounding concrete. Slow thick white smoke rises out of the hole, lit orange from underneath, and drifts straight up into the blue evening air. The rest of the empty parking lot stays completely still and ordinary. Static camera on a tripod, no camera movement. Loud sound: a heavy grinding scrape of stone as the ground opens, a deep hollow rumble from below, and a slow hiss of smoke. No dialogue, no music."
+  },
+  {
+    "id": "3-ceiling-water",
+    "title": "Ceiling Water",
+    "batch": "First batch · December 19",
+    "note": "The render poured down. Backwards, the water climbs and the ceiling closes behind it.",
+    "take": "take-20261219-131421-e1dbfd",
+    "first": "backwards",
+    "forwards": "/api/local/take-20261219-131421-e1dbfd",
+    "backwards": "/api/local/series/3-ceiling-water-reversed.mp4",
+    "prompt": "One square white ceiling tile directly above the desk lifts up out of its metal grid and slides aside, leaving a black square gap in the ceiling. The black water on the desk starts falling upward. Thick glossy black drops pull free of the puddle and rise straight up through the air, one after another, then join into a thin black stream that flows upward from the desktop into the dark gap in the ceiling. The puddle on the desk shrinks. The desk, chair and walls stay completely still and ordinary. Fixed view, no camera movement. Loud sound: a ceiling tile scraping on its metal grid, then slow heavy wet drips and a trickle of water echoing, over a fluorescent hum. No dialogue, no music."
+  },
+  {
+    "id": "4-laundromat",
+    "title": "Laundromat",
+    "batch": "First batch · December 19",
+    "note": "The dryers stop and one door opens onto fog. Cropped to remove a tripod.",
+    "take": "take-20261219-131050-f27a56",
+    "first": "forwards",
+    "forwards": "/api/local/series/4-laundromat-cropped.mp4",
+    "prompt": "Every dryer stops spinning at the same moment. The clothes inside all the round windows drop and lie still. Then the round glass door of the large dryer nearest the camera swings wide open on its hinge by itself, and thick white fog pours out of the dark drum, rolling down over the front of the machines and across the linoleum floor. All the other dryer doors stay closed. Nobody is there. Static camera on a tripod, no camera movement. Loud sound: the rumble of many dryers cuts off all at once into silence, then a metal latch clunks, a hinge creaks slowly, and cold air breathes out. No dialogue, no music."
+  },
+  {
+    "id": "5-umbrella-tar",
+    "title": "White Umbrella",
+    "batch": "Black tar, street scenes · December 19",
+    "note": "White to black, with the drips lit gold by low sun.",
+    "take": "take-20261219-134107-01c384",
+    "first": "forwards",
+    "forwards": "/api/local/series/5-umbrella-tar.mp4",
+    "backwards": "/api/local/series/5-umbrella-tar-reversed.mp4",
+    "prompt": "Thick glossy black tar pours down out of the empty golden sky onto the top of the white umbrella. It lands with weight, spreads over the white fabric in long shiny black streaks, and drips off every edge of the umbrella in slow heavy strings that stretch, shine in the low sun and fall to the street around the man. The umbrella turns from white to dripping black. The man in the dark suit stands perfectly still underneath, calm and clean, as if nothing is happening. The golden backlight and the long shadows stay the same. Fixed view, no camera movement. Loud sound: heavy wet slaps of tar on stretched fabric, thick slow dripping on pavement, low city murmur. No dialogue, no music."
+  },
+  {
+    "id": "6-taxi-tar",
+    "title": "Yellow Taxi",
+    "batch": "Black tar, street scenes · December 19",
+    "note": "Tar falls out of the dark between red neon and a teal streetlight.",
+    "take": "take-20261219-134245-95becd",
+    "first": "forwards",
+    "forwards": "/api/local/series/6-taxi-tar.mp4",
+    "backwards": "/api/local/series/6-taxi-tar-reversed.mp4",
+    "prompt": "Thick glossy black tar pours down out of the dark night sky onto the roof of the parked yellow taxi. It lands with weight, spreads across the yellow roof, and runs down over the windows and doors in long slow shiny black streaks that catch the red neon and the teal streetlight. Heavy strings of tar stretch from the edge of the roof and drip onto the wet street. Bright yellow paint still shows between the black streaks. The taxi stays parked and perfectly still, the street stays empty and ordinary. Fixed view, no camera movement. Loud sound: heavy wet slaps of tar on a hollow metal roof, thick slow dripping on wet asphalt, a neon buzz. No dialogue, no music."
+  },
+  {
+    "id": "7-oranges-tar",
+    "title": "Oranges",
+    "batch": "Black tar, street scenes · December 19",
+    "note": "Backwards, a dripping black heap turns back into bright fruit.",
+    "take": "take-20261219-134616-a9ac4a",
+    "first": "backwards",
+    "forwards": "/api/local/series/7-oranges-tar.mp4",
+    "backwards": "/api/local/series/7-oranges-tar-reversed.mp4",
+    "prompt": "A heavy stream of thick glossy black tar suddenly pours down from above, straight onto the top of the orange pyramid. The black tar splashes over the highest oranges and floods down the front of the pile in wide shiny black rivers, covering the bright fruit until most of the pyramid is dripping black, with a few bright orange spots still showing. Tar runs over the edge of the wooden stand and falls in long thick black strings, making a glossy black puddle on the sidewalk. The warm light bulb gleams on the wet black surface. The street behind stays blue, quiet and ordinary. Fixed view, no camera movement. Loud sound: a heavy wet splash of tar, thick glugging and pouring, slow sticky drips slapping the pavement. No dialogue, no music."
+  }
+]

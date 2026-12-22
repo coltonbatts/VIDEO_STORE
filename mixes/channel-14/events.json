@@ -1,0 +1,12 @@
+[
+  {"type": "tracking", "t": 0.0,   "dur": 1.5,  "from": 0.25, "to": 1.12, "strength": 1.0},
+  {"type": "roll",     "t": 6.98,  "dur": 0.40, "turns": 1},
+  {"type": "tracking", "t": 7.00,  "dur": 0.7,  "from": 0.9,  "to": 1.12, "strength": 0.8},
+  {"type": "loss",     "t": 12.02, "dur": 0.17},
+  {"type": "tracking", "t": 14.6,  "dur": 2.0,  "from": 1.08, "to": 0.86, "strength": 0.7},
+  {"type": "tracking", "t": 16.75, "dur": 0.85, "from": 1.05, "to": -0.12, "strength": 1.0},
+  {"type": "loss",     "t": 22.10, "dur": 0.18},
+  {"type": "tracking", "t": 22.25, "dur": 0.9,  "from": 0.8,  "to": 1.12, "strength": 0.8},
+  {"type": "tracking", "t": 26.0,  "dur": 1.1,  "from": 1.08, "to": 0.5,  "strength": 1.0},
+  {"type": "loss",     "t": 26.80, "dur": 0.6}
+]

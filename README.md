@@ -1,6 +1,12 @@
 # Video Store
 
-A private local workspace for short OpenRouter video experiments. Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2. Install FFmpeg with both `ffmpeg` and `ffprobe` on PATH before running tests or generating paid clips.
+A private studio for surreal short films. Cut local footage together, build impossible objects in Blender, and bring the finished shots back to the Library.
+
+[Mixing Room](http://127.0.0.1:4317/#mixing) · [Browse footage](http://127.0.0.1:4317/#library) · [Watch mixes](http://127.0.0.1:4317/#library/mixes) · [Studio guide and first shot](mixes/README.md)
+
+## Requirements
+
+Requires Node.js 22.13+ with built-in SQLite and npm. Tested on Node 22.22.2. Install FFmpeg with both `ffmpeg` and `ffprobe` on PATH before running tests or generating paid clips.
 
 ## Start on your Mac
 
@@ -172,7 +178,7 @@ Open [Create](http://127.0.0.1:4317/#create). Local is selected by default. Choo
 
 This Mac uses Homebrew Python 3, sips, caffeinate and the sibling Dennis-LTX folder with model, runtime/.venv and monitor/monitor.py. Keep these in place. The optional standalone monitor runs on port 4318. Create polls logs directly and works without that server. Rendering is disabled in recovery.
 
-Each job keeps prompt.txt, run.sh, render.log, optional opening.png and output.mp4 under Dennis-LTX/take-*. One local job runs at a time. Short clips use 576 × 384 or 576 square at 24 fps. Longer presets reduce resolution to fit memory, down to 384 × 256 at 18 fps for two minutes. Times shown are current-pass estimates. After completion select a take to preview, download or **Save to Store** as an import.
+Each job keeps prompt.txt, run.sh, render.log, optional opening.png and output.mp4 under Dennis-LTX/take-*. One local job runs at a time. Short clips use 576 × 384 or 576 square at 24 fps. LTX clips up to seven seconds can also use 1024 × 576. On this M1 Max an eight-second test took about 7.5 minutes and 28 GB at that size. **Timed lines** gives each row an equal share of the clip and works with LTX only. Name the speaker in each row and keep the setting, people and props in the main prompt. Longer presets reduce resolution to fit memory, down to 384 × 256 at 18 fps for two minutes. Times shown are current-pass estimates. After completion select a take to preview, download or **Save to Store** as an import.
 
 ### Experimental local queue
 

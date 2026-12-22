@@ -1,3 +1,5 @@
+import { MixingRoom } from "./MixingRoom";
+import { FootageLibrary } from "./FootageLibrary";
 import { useLocalCreate } from "./LocalCreate";
 import { StyleGuide } from "./StyleGuide";
 import { Compare } from "./Compare";
@@ -10,7 +12,7 @@ import { Vibes, TryPrompt } from "./VibeSearch";
 import { Reaction, matches } from "./Reaction";
 import React, { useState, useEffect, useRef } from "react";
 import { Experiment, type ExperimentDraft, StyleInput, compose, carpet } from "./experiments";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, SlidersHorizontal } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
   WandSparkles,
@@ -47,6 +49,8 @@ import "./style.css";
 import "./opening.css";
 import { ArrowUp, ImagePlus } from "lucide-react";
 import { Store } from "./Store";
+import { Between } from "./Between";
+import { Surreal } from "./Surreal";
 import {
   defaults,
   money,
@@ -203,7 +207,15 @@ function App() {
     apply("");
     reset((n) => n + 1);
   }
-  const [catalog, browse] = useState(location.hash !== "#vibes");
+  const [catalog, setCatalog] = useState(location.hash !== "#vibes");
+  const [surreal, setSurreal] = useState(location.hash === "#surreal");
+  const [between, setBetween] = useState(location.hash === "#between-takes");
+  function browse(on: boolean) {
+    setCatalog(on);
+    setBetween(false); setSurreal(false);
+    if (["#surreal","#between-takes"].includes(location.hash))
+      window.history.replaceState(null, "", location.pathname);
+  }
   const [vibeMode, vibe] = useState(true);
 
   const [townRun, setTownRun] = useState<{ title: string; style: string }>();
@@ -213,9 +225,17 @@ function App() {
   useEffect(() => {
     const route = () => {
       const [kind, id] = location.hash.slice(1).split("/");
+      if (kind === "mixing") { go(7); return; }
+      if (kind === "library") { go(6); return; }
       if (kind === "create") {
         setLocal(true);
         go(0);
+        return;
+      }
+      if (kind === "between-takes") { setBetween(true); setSurreal(false); go(3); return; }
+      if (kind === "surreal") {
+        setBetween(false); setSurreal(true);
+        go(3);
         return;
       }
       if (kind === "store") {
@@ -301,6 +321,9 @@ function App() {
       list(r.models);
       live(r.fresh);
     });
+  useEffect(() => {
+    if (between && page === 3) { refresh().catch(() => live(false)); funds().catch(() => setBudget(undefined)); }
+  }, [between,page]);
   const report = (e: unknown) =>
     warn(e instanceof Error ? e.message : String(e));
   useEffect(() => {
@@ -331,7 +354,7 @@ function App() {
     load().catch(report);
   }, []);
   useEffect(() => {
-    if (page !== 3 && page !== 5 && !(local && page === 0) && (!budget || !models.length)) Promise.all([funds(), refresh()]).catch(report);
+    if (page !== 7 && page !== 6 && page !== 3 && page !== 5 && !(local && page === 0) && (!budget || !models.length)) Promise.all([funds(), refresh()]).catch(report);
   }, [page, local]);
   useEffect(() => {
     if (
@@ -344,7 +367,7 @@ function App() {
       return;
     const id = setTimeout(
       () =>
-        Promise.all([load(), ...(page === 3 ? [] : [funds()])]).catch(report),
+        Promise.all([load(), ...(page === 3 || page === 7 ? [] : [funds()])]).catch(report),
       4000,
     );
     return () => clearTimeout(id);
@@ -587,8 +610,10 @@ function App() {
                 </button>
               );
             })}
+            <button className={page === 6 ? "active" : ""} onClick={() => {go(6); window.history.replaceState(null,"","#library")}}><Film />Library</button>
+            <button className={page === 7 ? "active" : ""} onClick={() => { go(7); window.history.replaceState(null,"","#mixing") }}><SlidersHorizontal />Mixing Room</button>
           </nav>
-          {(page === 5 || (page === 0 && local)) ? <div className="account"><small>Local studio · $0</small></div> : page === 3 && !budget ? (
+          {(page === 7 || page === 5 || (page === 0 && local)) ? <div className="account"><small>Local studio · $0</small></div> : page === 3 && !budget ? (
             <div className="account">
               <small>Local library</small>
             </div>
@@ -635,6 +660,8 @@ function App() {
             </button>
           </div>
         )}
+        {page === 6 && <FootageLibrary />}
+        {page === 7 && <MixingRoom />}
         {page === 5 && (
           <section className="opening">
             <div className="intro">
@@ -1106,25 +1133,37 @@ function App() {
           <section>
             <div className="line recent">
               <h1>Store</h1>
-              <button
-                className={favorites ? "on" : ""}
-                onClick={() => only(!favorites)}
-              >
-                <Heart />
-                Favorites
-              </button>
+              {!surreal && !between && (
+                <button
+                  className={favorites ? "on" : ""}
+                  onClick={() => only(!favorites)}
+                >
+                  <Heart />
+                  Favorites
+                </button>
+              )}
             </div>
             <div className="vibeModes">
               <button
-                className={catalog ? "on" : ""}
+                className={catalog && !surreal && !between ? "on" : ""}
                 onClick={() => browse(true)}
               >
                 Catalog
               </button>
+              <button
+                className={surreal ? "on" : ""}
+                onClick={() => {
+                  setBetween(false); setSurreal(true);
+                  window.history.replaceState(null, "", "#surreal");
+                }}
+              >
+                Surreal series
+              </button>
+              <button className={between?"on":""} onClick={()=>{setBetween(true);setSurreal(false);window.history.replaceState(null,"","#between-takes")}}>Between Takes</button>
               {["Vibe search", "Keywords"].map((x, i) => (
                 <button
                   key={x}
-                  className={!catalog && vibeMode === !i ? "on" : ""}
+                  className={!catalog && !surreal && !between && vibeMode === !i ? "on" : ""}
                   onClick={() => {
                     browse(false);
                     vibe(!i);
@@ -1134,7 +1173,13 @@ function App() {
                 </button>
               ))}
             </div>
-            {catalog ? (
+            {between ? <Between remaining={budget?.remaining} models={fresh ? models : []} clips={clips} review={d => {
+              apply(""); mode(false); edit(d); setLocal(false); go(0);
+              window.history.replaceState(null,"",location.pathname);
+              window.scrollTo(0,0);
+            }} /> : surreal ? (
+              <Surreal />
+            ) : catalog ? (
               <Store
                 compare={(ids) => {
                   rememberPair(ids);

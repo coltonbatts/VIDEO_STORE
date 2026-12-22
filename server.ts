@@ -1,3 +1,5 @@
+import { mixing } from "./mixing.ts";
+import { catalog, footage } from "./footage.ts";
 import { localRoutes } from "./local.ts";
 import { coalesce } from "./sync.ts";
 import { archive } from "./archive.ts";
@@ -73,6 +75,11 @@ app.use((req, res, next) => {
   });
   next();
 });
+if (!recovery) {
+  const films = catalog();
+  app.use("/api/footage", footage(() => lab.history(), films));
+  app.use("/api/mixing", express.json({ limit: "4kb" }), mixing(films.locate));
+}
 app.use(express.json({ limit: "12mb" }));
 if (!recovery) app.use("/api/local", localRoutes());
 else app.get("/api/local/catalog", (_, res) => res.json([]));

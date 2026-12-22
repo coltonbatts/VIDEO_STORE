@@ -187,6 +187,11 @@ export const PROFILES: Record<string, ModelProfile> = {
     watchOut:
       "Text only here. Token estimates vary with frame shape. Guide rates use the default aspect ratio.",
   },
+  "bytedance/seedance-2.6": {
+    tagline: "Seedance 2.6 · 4–30 seconds up to 4K",
+    watchOut: "Paid OpenRouter generation. Token estimates depend on resolution and framing.",
+    bestFor: "Timed action, first-frame animation and synchronized sound.",
+  },
   "bytedance/seedance-2.5": {
     tagline: "ByteDance flagship multimodal video (up to 30s)",
     watchOut: "Text only here. Use 16:9 or 9:16 for 1080p.",

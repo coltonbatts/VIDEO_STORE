@@ -8,6 +8,8 @@ type Job = {
   steps?: number;
   wall?: number;
   peakGiB?: number;
+  large?: boolean;
+  lines?: string[];
   generation?: number;
   mode?: string;
   name: string;
@@ -32,6 +34,7 @@ type Take = {
   wall?: number;
   mb?: number;
   peakGiB?: number;
+  lines?: string[];
 };
 type Snapshot = {
   machine: {
@@ -61,7 +64,34 @@ export function useLocalCreate(
   const [steps, setSteps] = useState(40);
   const wan = engine === "wan";
   const [seconds, duration] = useState(3);
-  const [wide, setWide] = useState(true);
+  const [frame, setFrame] = useState("wide");
+  const canLarge = !wan && seconds <= 7;
+  const large = canLarge && frame === "large";
+  const wide = frame !== "square";
+  const [timed, setTimed] = useState(false);
+  const [script, setScript] = useState("");
+  const lines =
+    timed && !wan
+      ? script
+          .split("\n")
+          .map((s) => s.replace(/^[\s\-–—•*]+/, "").trim())
+          .filter(Boolean)
+      : [];
+  // Same limit as local.py. Each line needs four latent frames, about 1.3 s.
+  const fps = seconds === 120 ? 18 : 24;
+  const maxLines = Math.min(
+    12,
+    Math.floor((Math.round((seconds * fps) / 8) + 1) / 4),
+  );
+  const length = prompt.length + lines.join("").length;
+  const linesError =
+    !timed || wan
+      ? ""
+      : lines.length < 2
+        ? "Add at least two timed lines."
+        : lines.length > maxLines
+          ? `Use up to ${maxLines} timed lines at this duration.`
+          : "";
   const [seed, setSeed] = useState("");
   const [other, compare] = useState("");
   const left = useRef<HTMLVideoElement>(null),
@@ -114,6 +144,8 @@ export function useLocalCreate(
             ? { action, name }
             : {
                 wide,
+                large,
+                lines,
                 engine,
                 steps,
                 seed: seed === "" ? undefined : Number(seed),
@@ -209,9 +241,13 @@ export function useLocalCreate(
           <label>
             Frame{" "}
             <select
-              value={wide ? "wide" : "square"}
-              onChange={(e) => setWide(e.target.value === "wide")}
+              aria-label="Local frame"
+              value={large ? "large" : wide ? "wide" : "square"}
+              onChange={(e) => setFrame(e.target.value)}
             >
+              {canLarge && (
+                <option value="large">Large widescreen · 16:9</option>
+              )}
               <option value="wide">Landscape · 3:2</option>
               <option value="square">Square</option>
             </select>
@@ -228,18 +264,52 @@ export function useLocalCreate(
             onChange={(e) => setSeed(e.target.value)}
           />
         </label>
+        {!wan && (
+          <label className="timedToggle">
+            <input
+              type="checkbox"
+              checked={timed}
+              onChange={(e) => setTimed(e.target.checked)}
+            />{" "}
+            Timed lines
+          </label>
+        )}
+        {!wan && timed && (
+          <div className="timedLines">
+            <textarea
+              aria-label="Timed lines"
+              aria-describedby="timed-help"
+              rows={5}
+              value={script}
+              placeholder={
+                'Dana says flatly: "This tape is blank." Ray is silent.\nRay says gravely: "That\'s the director\'s cut." Dana is silent.'
+              }
+              onChange={(e) => setScript(e.target.value)}
+            />
+            <small id="timed-help">
+              One per row, spaced evenly
+              {lines.length > 1 && !linesError
+                ? `, about ${(seconds / lines.length).toFixed(1)} s each`
+                : ""}
+              . Name who speaks. Keep the setting, people and props in the main
+              prompt.
+            </small>
+          </div>
+        )}
         <p>
-          {seconds <= 15
-            ? wide
-              ? "576 × 384"
-              : "576 × 576"
-            : seconds === 30
-              ? "512 × 384"
-              : seconds === 60
-                ? "448 × 320"
-                : "384 × 256"}{" "}
-          · {seconds === 120 ? 18 : 24} fps ·{" "}
-          {wan ? "Silent video" : "Audio included"}
+          {large
+            ? "1024 × 576"
+            : seconds <= 15
+              ? wide
+                ? "576 × 384"
+                : "576 × 576"
+              : seconds === 30
+                ? "512 × 384"
+                : seconds === 60
+                  ? "448 × 320"
+                  : "384 × 256"}{" "}
+          · {fps} fps · {wan ? "Silent video" : "Audio included"}
+          {large && " · Slower, sharper faces"}
         </p>
         <button
           className="primary"
@@ -248,7 +318,8 @@ export function useLocalCreate(
             pending ||
             !!reason ||
             !prompt.trim() ||
-            prompt.length > 4000 ||
+            length > 4000 ||
+            !!linesError ||
             (imageMode && !image)
           }
           onClick={() => start()}
@@ -262,9 +333,11 @@ export function useLocalCreate(
         <small>
           {imageMode && !image
             ? "Choose a starting image."
-            : prompt.length > 4000
-              ? "Shorten the prompt to 4,000 characters."
-              : "Runs on this Mac · No API credits"}
+            : length > 4000
+              ? lines.length
+                ? "Shorten the prompt and timed lines to 4,000 characters."
+                : "Shorten the prompt to 4,000 characters."
+              : linesError || "Runs on this Mac · No API credits"}
         </small>
         {error && <p role="alert">{error}</p>}
       </div>
@@ -386,6 +459,9 @@ export function useLocalCreate(
                     {t.mode} · {t.name.slice(-6)} · {t.state}
                     <small>
                       {t.width} × {t.height} · {t.frames} frames · seed {t.seed}
+                      {t.lines?.length
+                        ? " · " + t.lines.length + " timed lines"
+                        : ""}
                       {t.peakGiB ? " · " + t.peakGiB + " GiB process peak" : ""}
                       {t.wall
                         ? " · " + t.wall + " s wall · " + t.mb + " MB"
@@ -479,20 +555,24 @@ export function useLocalCreate(
                 />
               )}
             </div>
-            {clip.engine && clip.seconds <= 5 && (
-              <button
-                className="matchTake"
-                disabled={
-                  pending ||
-                  !!status?.machine?.reason ||
-                  (clip.engine === "ltx" && !!status?.machine?.wanReason)
-                }
-                onClick={() => start("counterpart", clip.name)}
-              >
-                Queue same inputs on{" "}
-                {clip.engine === "wan" ? "LTX-2.5" : "Wan 2.2 · 40 steps"} · $0
-              </button>
-            )}
+            {clip.engine &&
+              clip.seconds <= 5 &&
+              !clip.large &&
+              !clip.lines?.length && (
+                <button
+                  className="matchTake"
+                  disabled={
+                    pending ||
+                    !!status?.machine?.reason ||
+                    (clip.engine === "ltx" && !!status?.machine?.wanReason)
+                  }
+                  onClick={() => start("counterpart", clip.name)}
+                >
+                  Queue same inputs on{" "}
+                  {clip.engine === "wan" ? "LTX-2.5" : "Wan 2.2 · 40 steps"} ·
+                  $0
+                </button>
+              )}
             {other && <button onClick={playPair}>Restart both · muted</button>}
             <div className="line">
               <a download={clip.name + ".mp4"} href={url}>

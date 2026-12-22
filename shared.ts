@@ -107,8 +107,9 @@ const seedanceSizes: Record<string, Record<string, Pixels>> = {
     "21:9": [4398, 1886],
   },
 };
+export const seed26 = "bytedance/seedance-2.6";
 export function pricedSeedance(id?: string) {
-  return id === "bytedance/seedance-2.0" || id === "bytedance/seedance-2.5" || id === "bytedance/seedance-2.5-flash";
+  return id === seed26 || id === "bytedance/seedance-2.0" || id === "bytedance/seedance-2.5" || id === "bytedance/seedance-2.5-flash";
 }
 
 export function seedanceOutput(
@@ -119,8 +120,14 @@ export function seedanceOutput(
   const resolution = d.resolution.toLowerCase();
   const modern = d.model !== "bytedance/seedance-2.0";
   // Only quote 1080p shapes where provider and native dimensions agree.
-  if (modern && (resolution === "4k" || (resolution === "1080p" && landscape !== "16:9"))) return null;
-  const pair = modern && resolution === "480p" && landscape === "16:9"
+  if (d.model === seed26 && resolution === "480p") return null;
+  if (d.model !== seed26 && modern && (resolution === "4k" || (resolution === "1080p" && landscape !== "16:9"))) return null;
+  // OpenRouter /videos/models advertises these 2.6 dimensions.
+  const sizes26: Record<string, Record<string, Pixels>> = {
+    "1080p": {"16:9":[1920,1080],"4:3":[1440,1080],"1:1":[1080,1080],"21:9":[2520,1080]},
+    "4k": {"16:9":[3840,2160],"4:3":[2880,2160],"1:1":[2160,2160],"21:9":[5040,2160]},
+  };
+  const pair = d.model === seed26 && resolution !== "720p" ? sizes26[resolution]?.[landscape] : modern && resolution === "480p" && landscape === "16:9"
     ? [854, 480] : seedanceSizes[resolution]?.[landscape];
   if (!Array.isArray(pair)) return null;
   const [width, height] = landscape === ratio ? pair : [pair[1], pair[0]];
@@ -153,12 +160,13 @@ export function price(m: Model, d: Draft, image = !!d.image) {
   // https://openrouter.ai/bytedance/seedance-2.0
   if (pricedSeedance(m.id)) {
     if (
-      image ||
+      (image && m.id !== seed26) ||
       !only(/^video_tokens(_1080p|_4k)?(_with_video_input|_without_audio)?$/)
     )
       return null;
     const output = seedanceOutput(d);
     if (!output) return null;
+    if (m.id === seed26 && !m.supported_sizes?.includes(output.width + "x" + output.height)) return null;
     const key = ["480p", "720p"].includes(r)
       ? "video_tokens"
       : "video_tokens_" + r;

@@ -131,6 +131,63 @@ exec ffmpeg -v error -f lavfi -i color=s=576x384:r=24 -f lavfi -i anullsrc -t 3.
             self.assertEqual(self.state(p), "Saved")
             self.assertIn("peakGiB", json.loads((p / "lab.json").read_text()))
 
+    def test_large_and_timed_lines(self):
+        lines = ['Dana says: "Blank."', '- Ray says: "Director\'s cut."', " ", "--output=/tmp/no"]
+        p = local.prepare(
+            dict(prompt="ok", seconds=7, wide=True, large=True, lines=lines, seed=42)
+        )
+        item = json.loads((p / "lab.json").read_text())
+        clean = ['Dana says: "Blank."', 'Ray says: "Director\'s cut."', "output=/tmp/no"]
+        self.assertEqual((item["width"], item["height"]), (1024, 576))
+        self.assertEqual(item["lines"], clean)
+        self.cli.write_text("""#!/bin/bash
+echo "tau=$LTX2_SOL_TAU"
+printf 'arg=%s\\n' "$@"
+while [[ "$1" != "--output" ]]; do shift; done
+exec ffmpeg -v error -f lavfi -i color=s=1024x576:r=24 -f lavfi -i anullsrc -t 7.041667 -c:v libx264 -c:a aac "$2"
+""")
+        local.worker()
+        self.assertEqual(self.state(p), "Saved")
+        log = (p / "render.log").read_text().splitlines()
+        self.assertIn("tau=1.0,1.25,1.5", log)
+        args = [s[4:] for s in log if s.startswith("arg=")]
+        at = [i for i, s in enumerate(args) if s == "--segment"]
+        self.assertEqual([args[i + 1] for i in at], clean)
+        self.assertEqual([args[i + 2] for i in at], ["7", "7", "8"])
+        with patch.object(local.subprocess, "Popen"):
+            new = local.snapshot(dict(action="retry", name=p.name))["queue"][0]
+        self.assertEqual((new["width"], new["lines"]), (1024, clean))
+
+    def test_plain_takes_stay_plain(self):
+        p = self.add("ok")
+        item = json.loads((p / "lab.json").read_text())
+        self.assertEqual((item["width"], item["large"], item["lines"]), (576, False, []))
+        local.worker()
+        self.assertEqual(self.state(p), "Saved")
+        self.assertNotIn("--segment", (p / "run.sh").read_text())
+
+    def test_large_and_timed_limits(self):
+        two = ["one", "two"]
+        for bad in [
+            dict(seconds=15, large=True),
+            dict(seconds=3, lines=["one"]),
+            dict(seconds=3, lines=["one", "two", "three"]),
+            dict(seconds=3, lines="one"),
+            dict(seconds=3, lines=[1, 2]),
+            dict(seconds=7, lines=["x" * 2500, "y" * 2500]),
+        ]:
+            with self.assertRaises(ValueError):
+                local.prepare(dict(prompt="ok", **bad))
+        with patch.object(local.wan_backend, "check", return_value=""):
+            for extra in [dict(large=True), dict(lines=two)]:
+                with self.assertRaises(ValueError):
+                    local.prepare(dict(prompt="ok", seconds=3, engine="wan", **extra))
+        self.assertEqual(list(local.records()), [])
+        p = local.prepare(dict(prompt="ok", seconds=3, lines=two))
+        local.write(p, json.loads((p / "lab.json").read_text()), "Saved")
+        with self.assertRaisesRegex(ValueError, "Wan"):
+            local.snapshot(dict(action="counterpart", name=p.name))
+
     def test_limits(self):
         with self.assertRaises(ValueError):
             local.prepare(dict(seconds=3, prompt="foo", seed=-1))

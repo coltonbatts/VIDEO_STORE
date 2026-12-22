@@ -1,0 +1,26 @@
+[Loading text encoder (Gemma)] ...
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+[Loading text encoder (Gemma)] done in 2.2s
+[Encoding prompt] ...
+[Encoding prompt] done in 9.7s
+[Loading transformer (transformer-distilled.safetensors)] ...
+[Loading transformer (transformer-distilled.safetensors)] done in 5.3s
+[estimate] denoising (ancestral): 8 steps x 1 passes over 1056 video + 176 audio tokens = 8 forwards (cost follows total clip length, not the regenerated window)
+Mode: Distilled Two-Stage (half-res + upscale + distilled refine)
+  Model: ../../../Dennis-LTX/model
+Denoising (ancestral):   0%|          | 0/8 [00:00<?, ?it/s]                                                            [estimate] denoising (ancestral): ~50 s remaining (7.2 s/forward) (first step includes warm-up)
+Denoising (ancestral):   0%|          | 0/8 [00:07<?, ?it/s]Denoising (ancestral):  12%|█▎        | 1/8 [00:07<00:50,  7.19s/it]                                                                    [estimate] denoising (ancestral): ~41 s remaining (6.8 s/forward) (refined)
+Denoising (ancestral):  12%|█▎        | 1/8 [00:13<00:50,  7.19s/it]Denoising (ancestral):  25%|██▌       | 2/8 [00:13<00:41,  6.96s/it]Denoising (ancestral):  38%|███▊      | 3/8 [00:20<00:34,  6.86s/it]Denoising (ancestral):  50%|█████     | 4/8 [00:27<00:27,  6.77s/it]Denoising (ancestral):  62%|██████▎   | 5/8 [00:33<00:20,  6.72s/it]Denoising (ancestral):  75%|███████▌  | 6/8 [00:40<00:13,  6.70s/it]Denoising (ancestral):  88%|████████▊ | 7/8 [00:47<00:06,  6.69s/it]Denoising (ancestral):  88%|████████▊ | 7/8 [00:53<00:07,  7.71s/it]
+[estimate] denoising (ancestral): 3 steps x 1 passes over 4224 video + 176 audio tokens = 3 forwards (cost follows total clip length, not the regenerated window)
+Denoising (ancestral):   0%|          | 0/3 [00:00<?, ?it/s]                                                            [estimate] denoising (ancestral): ~50 s remaining (24.8 s/forward) (first step includes warm-up)
+Denoising (ancestral):   0%|          | 0/3 [00:24<?, ?it/s]Denoising (ancestral):  33%|███▎      | 1/3 [00:24<00:49, 24.84s/it]                                                                    [estimate] denoising (ancestral): ~24 s remaining (24.4 s/forward) (refined)
+Denoising (ancestral):  33%|███▎      | 1/3 [00:49<00:49, 24.84s/it]Denoising (ancestral):  67%|██████▋   | 2/3 [00:49<00:24, 24.56s/it]Denoising (ancestral):  67%|██████▋   | 2/3 [01:13<00:36, 36.77s/it]
+[Loading decoders (VAE + audio + vocoder)] ...
+[Loading decoders (VAE + audio + vocoder)] done in 0.1s
+[Decoding video + audio + muxing] ...
+[vae-decode tiling] untiled est. 23.2 GB budget=32.0 GB
+[vae-decode tiling] peak Metal memory 24.12 GB
+[Decoding video + audio + muxing] done in 12.3s
+
+Saved to: burst.mp4
+Time: 160.0s

@@ -48,12 +48,18 @@ export function localRoutes() {
         if (job.state !== "Saved") continue;
         const prompt = await readFile(resolve(path, "prompt.txt"), "utf8").catch(() => "");
         takes.push({ id: dir.name, at: Math.floor(job.created / 1e6), seconds: job.seconds,
-          model: job.engine === "wan" ? "Wan" : "LTX", prompt: prompt.trim() });
+          model: job.engine === "wan" ? "Wan" : "LTX", prompt: [prompt.trim(), ...(job.lines ?? [])].join("\n") });
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== "ENOENT") console.warn("Skipped local take", dir.name);
       }
     }
     res.json(takes);
+  });
+  // Finished picks for the Surreal series page, including reversed and cropped edits.
+  router.get("/series/:name", (req, res) => {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*\.mp4$/.test(req.params.name))
+      return res.sendStatus(404);
+    res.sendFile(resolve("../Dennis-LTX/surreal-series", req.params.name));
   });
   router.get("/:name", (req, res) => {
     if (!/^take-\d{8}-\d{6}-[a-f0-9]{6}$/.test(req.params.name))

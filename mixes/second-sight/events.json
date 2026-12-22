@@ -1,0 +1,7 @@
+[
+ {"type":"tracking","t":0,"dur":1.1,"from":0.5,"to":1.1},
+ {"type":"tracking","t":3.31,"dur":0.49,"from":0.98,"to":0.76,"strength":0.52},
+ {"type":"tracking","t":7.08,"dur":0.42,"from":0.8,"to":1.1,"strength":0.72},
+ {"type":"tracking","t":9.49,"dur":0.52,"from":1.09,"to":0.34},
+ {"type":"loss","t":9.89,"dur":0.22}
+]

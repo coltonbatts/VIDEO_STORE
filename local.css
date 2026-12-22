@@ -142,3 +142,22 @@
 .matchTake:disabled {
   opacity: 0.55;
 }
+.timedLines {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.timedLines textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  background: var(--field);
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.timedLines small {
+  color: var(--muted);
+}

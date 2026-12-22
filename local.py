@@ -99,6 +99,29 @@ def external():
     )
 
 
+def beat_lengths(count, frames):
+    """Split the clip evenly in latent frames (8 video frames each)."""
+    total = (frames - 1) // 8 + 1
+    return [total // count] * (count - 1) + [total - total // count * (count - 1)]
+
+
+def timed_lines(value, frames):
+    """Clean the timed lines. Each needs about 1.3 s for the engine to separate it."""
+    if not value:
+        return []
+    if not isinstance(value, list) or not all(
+        isinstance(s, str) and "\0" not in s for s in value
+    ):
+        raise ValueError("Enter timed lines as text.")
+    # A leading dash would read as a renderer option.
+    lines = [s for s in (re.sub(r"^[\s\-–—•*]+", "", s).strip() for s in value) if s]
+    if len(lines) == 1:
+        raise ValueError("Add at least two timed lines.")
+    if lines and (len(lines) > 12 or beat_lengths(len(lines), frames)[0] < 4):
+        raise ValueError("Use fewer timed lines or a longer duration.")
+    return lines
+
+
 def prepare(data, source=None):
     prompt, seconds = data.get("prompt"), data.get("seconds")
     seed = data.get("seed", secrets.randbelow(2147483647))
@@ -134,9 +157,14 @@ def prepare(data, source=None):
         image = base64.b64decode(match[1], validate=True)
         if len(image) > 8388608:
             raise ValueError("Choose an image under 8 MB.")
+    large = data.get("large") is True
+    if large and (engine != "ltx" or seconds > 7):
+        raise ValueError("1024 × 576 supports LTX clips up to 7 seconds.")
     wide = data.get("wide") is True and seconds <= 15
     w, h, fps = (
-        (576, 384, 24)
+        (1024, 576, 24)
+        if large
+        else (576, 384, 24)
         if wide
         else (576, 576, 24)
         if seconds <= 15
@@ -146,6 +174,12 @@ def prepare(data, source=None):
         if seconds == 60
         else (384, 256, 18)
     )
+    frames = round(seconds * fps / 8) * 8 + 1
+    lines = timed_lines(data.get("lines"), frames)
+    if lines and engine != "ltx":
+        raise ValueError("Timed lines need LTX-2.5.")
+    if len(prompt) + sum(map(len, lines)) > 4000:
+        raise ValueError("Keep the prompt and timed lines under 4,000 characters.")
     name = "take-" + time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
     folder = root / name
     folder.mkdir(mode=0o700)
@@ -162,7 +196,6 @@ def prepare(data, source=None):
             stdout=subprocess.DEVNULL,
         )
         original.unlink()
-    frames = round(seconds * fps / 8) * 8 + 1
     item = dict(
         name=name,
         engine=engine,
@@ -173,6 +206,8 @@ def prepare(data, source=None):
         width=w,
         height=h,
         wide=wide,
+        large=large,
+        lines=lines,
         fps=fps,
         frames=frames,
         mode="Image" if frame.exists() else "Text",
@@ -201,6 +236,9 @@ def render(folder, item, handle):
         ("seed", "seed"),
     ]:
         args += ["--" + flag, str(item[key])]
+    lines = item.get("lines") or []
+    for line, length in zip(lines, beat_lengths(len(lines) or 1, item["frames"])):
+        args += ["--segment", line, str(length)]
     temp = folder / "partial.mp4"
     args += ["--output", str(temp)]
     import shlex
@@ -211,6 +249,8 @@ def render(folder, item, handle):
         LTX2_COMPUTE_DTYPE="float16",
         PYTHONUNBUFFERED="1",
     )
+    if item.get("large"):
+        env["LTX2_SOL_TAU"] = "1.0,1.25,1.5"  # Faster second pass at this size.
     wan = item.get("engine") == "wan"
     if wan:
         args = wan_backend.command(folder, item, temp, env)
@@ -382,6 +422,8 @@ def snapshot(data=None):
             if action == "counterpart":
                 if i["state"] != "Saved" or i["seconds"] > 5:
                     raise ValueError("Choose a completed 3–5 second take.")
+                if i.get("large") or i.get("lines"):
+                    raise ValueError("Wan can't match 1024 × 576 or timed lines.")
                 settings.update(
                     engine="ltx" if i["engine"] == "wan" else "wan", steps=40
                 )
